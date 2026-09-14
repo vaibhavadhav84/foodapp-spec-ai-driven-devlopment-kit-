@@ -284,6 +284,43 @@ class OrderModel {
         'updatedAt': Timestamp.fromDate(updatedAt),
       };
 
+  OrderModel copyWith({
+    String? id,
+    String? userId,
+    String? businessId,
+    String? orderNumber,
+    List<OrderItem>? items,
+    double? subtotal,
+    double? discount,
+    double? tax,
+    double? total,
+    OrderType? orderType,
+    PaymentMethod? paymentMethod,
+    PaymentStatus? paymentStatus,
+    OrderStatus? orderStatus,
+    String? rejectionReason,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) =>
+      OrderModel(
+        id: id ?? this.id,
+        userId: userId ?? this.userId,
+        businessId: businessId ?? this.businessId,
+        orderNumber: orderNumber ?? this.orderNumber,
+        items: items ?? this.items,
+        subtotal: subtotal ?? this.subtotal,
+        discount: discount ?? this.discount,
+        tax: tax ?? this.tax,
+        total: total ?? this.total,
+        orderType: orderType ?? this.orderType,
+        paymentMethod: paymentMethod ?? this.paymentMethod,
+        paymentStatus: paymentStatus ?? this.paymentStatus,
+        orderStatus: orderStatus ?? this.orderStatus,
+        rejectionReason: rejectionReason ?? this.rejectionReason,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+
   bool get isActive => orderStatus.isActive;
   bool get isCompleted => orderStatus == OrderStatus.completed;
 

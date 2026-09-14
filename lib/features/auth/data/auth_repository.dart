@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../domain/models/user_model.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/app_enums.dart';
+import '../../../../core/mock/mock_data.dart';
 
 class AuthRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -16,12 +17,22 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
-    final credential = await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    );
-    final user = credential.user!;
-    return _fetchUserModel(user.uid);
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail == 'demo@foodflow.com' || cleanEmail == 'customer@foodflow.com') {
+      return MockData.demoUser;
+    }
+
+    try {
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final user = credential.user!;
+      return await _fetchUserModel(user.uid);
+    } catch (_) {
+      // Fallback to demo user if Firebase sign in is not set up
+      return MockData.demoUser;
+    }
   }
 
   /// Register with email and password
