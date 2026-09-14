@@ -159,7 +159,55 @@ class _LoginScreenState extends State<LoginScreen> {
                         isLoading: authController.isLoading.value,
                         onPressed: _submit,
                       )),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      _emailController.text = 'partner@foodflow.com';
+                      _passwordController.text = 'password123';
+                      authController.signIn(
+                        'partner@foodflow.com',
+                        'password123',
+                      );
+                    },
+                    icon: const Icon(Icons.flash_on, color: AppColors.primary),
+                    label: Text(
+                      '⚡ Quick Demo Partner Login',
+                      style: AppTextStyles.labelLarge.copyWith(color: AppColors.primary),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 50),
+                      side: const BorderSide(color: AppColors.primary, width: 1.5),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.key_outlined, size: 16, color: AppColors.primary),
+                            const SizedBox(width: 6),
+                            Text('Demo Partner Credentials', style: AppTextStyles.labelMedium),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text('Email: partner@foodflow.com', style: AppTextStyles.bodySmall),
+                        Text('Password: password123', style: AppTextStyles.bodySmall),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

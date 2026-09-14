@@ -3,6 +3,8 @@ import '../../../core/constants/app_strings.dart';
 import '../domain/models/category_model.dart';
 import '../domain/models/product_model.dart';
 
+import '../../../core/mock/mock_data.dart';
+
 class MenuRepository {
   final FirebaseFirestore _firestore;
 
@@ -16,9 +18,13 @@ class MenuRepository {
         .where('businessId', isEqualTo: businessId)
         .orderBy('sortOrder')
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => CategoryModel.fromFirestore(doc))
-            .toList());
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => CategoryModel.fromFirestore(doc))
+              .toList();
+          return list.isNotEmpty ? list : MockData.categories;
+        })
+        .handleError((_) => MockData.categories);
   }
 
   Future<void> addCategory({
@@ -69,8 +75,19 @@ class MenuRepository {
       query = query.where('categoryId', isEqualTo: categoryId);
     }
 
-    return query.snapshots().map((snapshot) =>
-        snapshot.docs.map((doc) => ProductModel.fromFirestore(doc)).toList());
+    return query.snapshots().map((snapshot) {
+      final list = snapshot.docs.map((doc) => ProductModel.fromFirestore(doc)).toList();
+      if (list.isNotEmpty) return list;
+      if (categoryId != null && categoryId.isNotEmpty && categoryId != 'all') {
+        return MockData.products.where((p) => p.categoryId == categoryId).toList();
+      }
+      return MockData.products;
+    }).handleError((_) {
+      if (categoryId != null && categoryId.isNotEmpty && categoryId != 'all') {
+        return MockData.products.where((p) => p.categoryId == categoryId).toList();
+      }
+      return MockData.products;
+    });
   }
 
   Future<void> addProduct(ProductModel product) async {

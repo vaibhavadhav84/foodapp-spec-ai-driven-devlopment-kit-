@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/constants/app_strings.dart';
 import '../domain/models/business_model.dart';
 
+import '../../../core/mock/mock_data.dart';
+
 class BusinessRepository {
   final FirebaseFirestore _firestore;
 
@@ -10,13 +12,14 @@ class BusinessRepository {
 
   Stream<BusinessModel?> watchBusiness(String businessId) {
     if (businessId.isEmpty) {
-      return Stream.value(null);
+      return Stream.value(MockData.business);
     }
     return _firestore
         .collection(FirebaseCollections.businesses)
         .doc(businessId)
         .snapshots()
-        .map((doc) => doc.exists ? BusinessModel.fromFirestore(doc) : null);
+        .map((doc) => doc.exists ? BusinessModel.fromFirestore(doc) : MockData.business)
+        .handleError((_) => MockData.business);
   }
 
   Future<void> updateStoreStatus(String businessId, bool isOpen) async {

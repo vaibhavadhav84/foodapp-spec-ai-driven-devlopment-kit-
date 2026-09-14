@@ -5,6 +5,8 @@ import '../../../core/constants/app_strings.dart';
 import '../domain/models/analytics_model.dart';
 import '../../orders/domain/models/order_model.dart';
 
+import '../../../core/mock/mock_data.dart';
+
 class AnalyticsRepository {
   final FirebaseFirestore _firestore;
 
@@ -22,6 +24,10 @@ class AnalyticsRepository {
         .map((snapshot) {
       final orders =
           snapshot.docs.map((d) => OrderModel.fromFirestore(d)).toList();
+
+      if (orders.isEmpty) {
+        return MockData.analyticsSummary;
+      }
 
       final now = DateTime.now();
       final todayStart = DateTime(now.year, now.month, now.day);
