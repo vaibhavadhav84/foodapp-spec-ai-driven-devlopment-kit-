@@ -8,18 +8,31 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/app_enums.dart';
 
 import '../../domain/models/product_model.dart';
+import '../../../../core/services/menu_repository.dart';
+import '../../../../core/widgets/catalog_detail.dart';
 import '../../../cart/presentation/controllers/cart_controller.dart';
 import '../../../cart/domain/models/cart_model.dart';
 
-class ProductDetailScreen extends StatefulWidget {
+class ProductDetailScreen extends StatelessWidget {
   const ProductDetailScreen({super.key});
-
   @override
-  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+  Widget build(BuildContext context) => CatalogDetail<ProductModel>(
+    id: CatalogDetail.routeId<ProductModel>((product) => product.id),
+    watch: MenuRepository().watchProduct,
+    unavailable: 'This item is unavailable.',
+    builder: (product) => _ProductForm(product: product),
+  );
 }
 
-class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  late ProductModel product;
+class _ProductForm extends StatefulWidget {
+  const _ProductForm({required this.product});
+  final ProductModel product;
+  @override
+  State<_ProductForm> createState() => _ProductFormState();
+}
+
+class _ProductFormState extends State<_ProductForm> {
+  ProductModel get product => widget.product;
   final Map<String, String> _selectedChoices = {};
   final Set<String> _selectedAddons = {};
   int _quantity = 1;
@@ -29,7 +42,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   void initState() {
     super.initState();
-    product = Get.arguments as ProductModel;
     // Pre-select first choice for required options
     for (final option in product.options) {
       if (option.required && option.choices.isNotEmpty) {

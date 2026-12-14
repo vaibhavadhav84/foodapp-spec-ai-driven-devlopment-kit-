@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import { AdminAccess } from '@/components/AdminAccess';
 import { Sidebar } from '@/components/Sidebar';
 import { Header } from '@/components/Header';
 
@@ -16,6 +17,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <AdminAccess>
         <div className="app-layout">
           <Sidebar />
           <div className="main-content">
@@ -23,6 +25,7 @@ export default function RootLayout({
             <main className="page-container">{children}</main>
           </div>
         </div>
+        </AdminAccess>
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'AIzaSyBGcPG6LSmOGGIbkKBln6_sX4ONGN-yYYY',
@@ -14,4 +14,15 @@ const firebaseConfig = {
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 export const db = getFirestore(app);
 export const auth = getAuth(app);
+// Keep the local emulator connection stable across development hot reloads.
+const emulatorState = globalThis as typeof globalThis & { foodflowAdminEmulators?: boolean };
+if (
+  process.env.NODE_ENV === 'development' &&
+  process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === 'true' &&
+  typeof window !== 'undefined' && !emulatorState.foodflowAdminEmulators
+) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099');
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  emulatorState.foodflowAdminEmulators = true;
+}
 export default app;

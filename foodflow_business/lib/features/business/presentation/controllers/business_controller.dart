@@ -15,21 +15,7 @@ class BusinessController extends GetxController {
   void onInit() {
     super.onInit();
     // Re-bind when user changes
-    ever(_authController.currentUser, (user) {
-      if (user?.businessId != null && user!.businessId!.isNotEmpty) {
-        currentBusiness.bindStream(
-          _businessRepository.watchBusiness(user.businessId!),
-        );
-      } else {
-        currentBusiness.value = null;
-      }
-    });
-
-    if (_authController.currentBusinessId != null) {
-      currentBusiness.bindStream(
-        _businessRepository.watchBusiness(_authController.currentBusinessId!),
-      );
-    }
+    currentBusiness.bindStream(_authController.watchApprovedStore(_businessRepository.watchBusiness, null));
   }
 
   Future<void> toggleStoreStatus(bool isOpen) async {

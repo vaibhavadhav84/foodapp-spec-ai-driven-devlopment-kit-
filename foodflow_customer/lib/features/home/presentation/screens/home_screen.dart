@@ -24,6 +24,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final BusinessRepository _businessRepo = BusinessRepository();
   final MenuRepository _menuRepo = MenuRepository();
+  late var _featured = _menuRepo.watchFeaturedProducts();
+  late var _businesses = _businessRepo.watchActiveBusinesses();
   int _selectedCategoryIndex = 0;
 
   final List<Map<String, String>> _quickCategories = [
@@ -263,10 +265,16 @@ class _HomeScreenState extends State<HomeScreen> {
           SizedBox(
             height: 220,
             child: StreamBuilder<List<ProductModel>>(
-              stream: _menuRepo.watchFeaturedProducts(),
+              stream: _featured,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return _buildFeaturedShimmer();
+                }
+                if (snapshot.hasError) {
+                  return Center(child: TextButton(
+                    onPressed: () => setState(() => _featured = _menuRepo.watchFeaturedProducts()),
+                    child: const Text('Could not load featured items. Try again'),
+                  ));
                 }
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
                   return const SizedBox();
@@ -310,7 +318,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 14),
           StreamBuilder<List<BusinessModel>>(
-            stream: _businessRepo.watchActiveBusinesses(),
+            stream: _businesses,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return Padding(
@@ -329,6 +337,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 );
+              }
+              if (snapshot.hasError) {
+                return Center(child: TextButton(
+                  onPressed: () => setState(() => _businesses = _businessRepo.watchActiveBusinesses()),
+                  child: const Text('Could not load stores. Try again'),
+                ));
               }
               if (!snapshot.hasData || snapshot.data!.isEmpty) {
                 return const Padding(

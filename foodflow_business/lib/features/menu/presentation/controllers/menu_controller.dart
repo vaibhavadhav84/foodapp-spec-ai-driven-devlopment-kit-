@@ -17,20 +17,8 @@ class MenuManagementController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    ever(_authController.currentUser, (user) {
-      if (user?.businessId != null) {
-        _bindStreams(user!.businessId!);
-      }
-    });
-
-    if (_authController.currentBusinessId != null) {
-      _bindStreams(_authController.currentBusinessId!);
-    }
-  }
-
-  void _bindStreams(String businessId) {
-    categories.bindStream(_menuRepository.watchCategories(businessId));
-    products.bindStream(_menuRepository.watchProducts(businessId));
+    categories.bindStream(_authController.watchApprovedStore(_menuRepository.watchCategories, <CategoryModel>[]));
+    products.bindStream(_authController.watchApprovedStore((id) => _menuRepository.watchProducts(id), <ProductModel>[]));
   }
 
   List<ProductModel> get filteredProducts {

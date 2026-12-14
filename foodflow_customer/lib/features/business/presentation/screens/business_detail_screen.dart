@@ -9,33 +9,47 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/services/menu_repository.dart';
 import '../../domain/models/business_model.dart';
+import '../../data/business_repository.dart';
+import '../../../../core/widgets/catalog_detail.dart';
 import '../../../menu/domain/models/category_model.dart';
 import '../../../product/domain/models/product_model.dart';
 
-class BusinessDetailScreen extends StatefulWidget {
+class BusinessDetailScreen extends StatelessWidget {
   const BusinessDetailScreen({super.key});
-
   @override
-  State<BusinessDetailScreen> createState() => _BusinessDetailScreenState();
+  Widget build(BuildContext context) => CatalogDetail<BusinessModel>(
+    id: CatalogDetail.routeId<BusinessModel>((business) => business.id),
+    watch: BusinessRepository().watchBusiness,
+    unavailable: 'This store is unavailable.',
+    builder: (business) => _BusinessMenu(business: business),
+  );
 }
 
-class _BusinessDetailScreenState extends State<BusinessDetailScreen> {
-  final MenuRepository _menuRepo = MenuRepository();
-  String? _selectedCategoryId;
+class _BusinessMenu extends StatefulWidget {
+  const _BusinessMenu({required this.business});
+  final BusinessModel business;
+  @override
+  State<_BusinessMenu> createState() => _BusinessMenuState();
+}
 
-  BusinessModel get business => Get.arguments as BusinessModel;
+class _BusinessMenuState extends State<_BusinessMenu> {
+  final MenuRepository _menuRepo = MenuRepository();
+  late final _categories = _menuRepo.watchCategories(business.id);
+  late final _products = _menuRepo.watchProducts(business.id);
+  String? _selectedCategoryId;
+  BusinessModel get business => widget.business;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: StreamBuilder<List<CategoryModel>>(
-        stream: _menuRepo.watchCategories(business.id),
+        stream: _categories,
         builder: (context, catSnap) {
           final categories = catSnap.data ?? [];
 
           return StreamBuilder<List<ProductModel>>(
-            stream: _menuRepo.watchProducts(business.id),
+            stream: _products,
             builder: (context, prodSnap) {
               final allProducts = prodSnap.data ?? [];
 

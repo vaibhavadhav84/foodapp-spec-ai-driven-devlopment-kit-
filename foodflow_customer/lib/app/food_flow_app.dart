@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/routes/app_routes.dart';
-import '../../core/routes/app_pages.dart';
-import '../../features/auth/presentation/controllers/auth_controller.dart';
-import '../../features/cart/presentation/controllers/cart_controller.dart';
+import '../core/theme/app_theme.dart';
+import '../core/routes/app_routes.dart';
+import '../core/routes/app_pages.dart';
+import '../features/auth/presentation/controllers/auth_controller.dart';
+import '../features/cart/presentation/controllers/cart_controller.dart';
 
 class FoodFlowApp extends StatelessWidget {
   const FoodFlowApp({super.key});

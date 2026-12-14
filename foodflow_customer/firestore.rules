@@ -13,79 +13,114 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    function getUserRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
-    }
-
     function isAdmin() {
-      return isAuthenticated() && getUserRole() == 'admin';
+      return isAuthenticated() && request.auth.token.get('admin', false) == true;
     }
 
-    function isBusinessOwnerOrStaff() {
-      return isAuthenticated() &&
-        (getUserRole() == 'business_owner' || getUserRole() == 'business_staff');
+    function store(id) {
+      return get(/databases/$(database)/documents/businesses/$(id)).data;
     }
 
-    function isBusinessOwner() {
-      return isAuthenticated() && getUserRole() == 'business_owner';
+    function activeStore(id) {
+      return store(id).status == 'active';
     }
 
-    function ownsBusinessId(businessId) {
-      return isAuthenticated() &&
-        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+    function isBusinessMember(id) {
+      return isAuthenticated() && store(id).ownerId == request.auth.uid && activeStore(id);
     }
 
-    function isBusinessMember(businessId) {
-      // Business owner or staff for this business
-      return ownsBusinessId(businessId);
-      // TODO: Extend for staff accounts linked to a business
+    function creatingOwnStore(id) {
+      let data = request.resource.data;
+      let profile = getAfter(/databases/$(database)/documents/users/$(id)).data;
+      return isUser(id) && data.ownerId == id
+        && profile.role == 'business_owner' && profile.businessId == id
+        && data.status == 'pending' && data.isOpen == false
+        && data.get('phone', '') == '' && data.name is string && data.name.size() > 0
+        && data.businessType in ['canteen','mess','cafe','restaurant','hotel','waffle_shop','cake_shop']
+        && data.keys().hasOnly(['ownerId','status','isOpen','phone','name','businessType','description',
+          'logo','coverImage','address','openingTime','closingTime','supportedOrderTypes',
+          'rating','reviewCount','createdAt','updatedAt']);
     }
 
-    // ---------- USERS ----------
+    function reviewMatchesStore(id) {
+      let review = getAfter(/databases/$(database)/documents/merchantReviews/$(id)).data;
+      return resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+        && review.status == request.resource.data.status && review.reviewedBy == request.auth.uid
+        && review.reviewedAt == request.time
+        && !exists(/databases/$(database)/documents/merchantReviews/$(id));
+    }
+
+    function validDecision(id) {
+      let data = request.resource.data;
+      let previous = store(id);
+      return previous.status == 'pending'
+        && getAfter(/databases/$(database)/documents/businesses/$(id)).data.status == data.status
+        && data.ownerId == previous.get('ownerId', '') && data.reviewedBy == request.auth.uid
+        && data.ownerId != request.auth.uid && data.reviewedAt == request.time
+        && ((data.status == 'active'
+            && data.keys().hasOnly(['ownerId','status','reviewedBy','reviewedAt','commissionRate'])
+            && data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 30
+            && int(data.commissionRate * 2) == data.commissionRate * 2)
+          || (data.status == 'rejected'
+            && data.keys().hasOnly(['ownerId','status','reviewedBy','reviewedAt','rejectionReason'])
+            && data.rejectionReason is string && data.rejectionReason.matches('(?s).*[^\\s].*')));
+    }
 
     match /users/{userId} {
-      // Users can read and write their own document
       allow read: if isUser(userId) || isAdmin();
-      allow create: if isUser(userId);
-      allow update: if isUser(userId) || isAdmin();
+      allow create: if isUser(userId)
+        && (request.resource.data.role == 'customer' && request.resource.data.get('businessId', null) == null
+          || request.resource.data.role == 'business_owner' && request.resource.data.businessId == userId
+            && getAfter(/databases/$(database)/documents/businesses/$(userId)).data.ownerId == userId
+            && getAfter(/databases/$(database)/documents/businesses/$(userId)).data.status == 'pending');
+      allow update: if isAdmin() || (isUser(userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','profileImage','fcmTokens','updatedAt']));
       allow delete: if isAdmin();
     }
 
-    // ---------- BUSINESSES ----------
-
     match /businesses/{businessId} {
-      // Anyone can read active businesses (for discovery)
-      allow read: if resource.data.status == 'active' || isAdmin() || isBusinessMember(businessId);
-
-      // Only admins can create/delete businesses
-      allow create: if isAdmin();
+      allow get: if isAdmin()
+        || (isUser(businessId) && !exists(/databases/$(database)/documents/businesses/$(businessId)))
+        || resource.data.status == 'active' || isUser(resource.data.ownerId);
+      allow list: if isAdmin() || resource.data.status == 'active' || isUser(resource.data.ownerId);
+      allow create: if creatingOwnStore(businessId);
+      allow update: if (isAdmin() && (reviewMatchesStore(businessId)
+          || (resource.data.status in ['active','suspended'] && request.resource.data.status in ['active','suspended']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','isOpen','updatedAt']))))
+        || (isBusinessMember(businessId) && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name','description','address','phone','logo','coverImage','openingTime',
+            'closingTime','supportedOrderTypes','isOpen','updatedAt']));
       allow delete: if isAdmin();
+    }
 
-      // Business owners can update their own business (except status, which requires admin)
-      allow update: if isAdmin() ||
-        (isBusinessMember(businessId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'ownerId']));
+    match /merchantReviews/{businessId} {
+      allow get: if isAdmin() || isUser(store(businessId).ownerId);
+      allow create: if isAdmin() && validDecision(businessId);
     }
 
     // ---------- CATEGORIES ----------
 
     match /categories/{categoryId} {
       // Anyone can read active categories
-      allow read: if resource.data.isActive == true || isAdmin() || isBusinessMember(resource.data.businessId);
+      allow read: if isAdmin() || (activeStore(resource.data.businessId) && (resource.data.isActive == true || isUser(store(resource.data.businessId).ownerId)));
 
       // Business owners can manage their categories
       allow create: if isBusinessMember(request.resource.data.businessId) || isAdmin();
-      allow update, delete: if isBusinessMember(resource.data.businessId) || isAdmin();
+      allow update: if isAdmin() || (isBusinessMember(resource.data.businessId) && request.resource.data.businessId == resource.data.businessId);
+      allow delete: if isBusinessMember(resource.data.businessId) || isAdmin();
     }
 
     // ---------- PRODUCTS ----------
 
     match /products/{productId} {
       // Anyone can read available products
-      allow read: if resource.data.isAvailable == true || isAdmin() || isBusinessMember(resource.data.businessId);
+      allow read: if isAdmin() || (activeStore(resource.data.businessId) && (resource.data.isAvailable == true || isUser(store(resource.data.businessId).ownerId)));
 
       // Business owners can manage their products
       allow create: if isBusinessMember(request.resource.data.businessId) || isAdmin();
-      allow update, delete: if isBusinessMember(resource.data.businessId) || isAdmin();
+      allow update: if isAdmin() || (isBusinessMember(resource.data.businessId) && request.resource.data.businessId == resource.data.businessId);
+      allow delete: if isBusinessMember(resource.data.businessId) || isAdmin();
     }
 
     // ---------- CARTS ----------
@@ -119,7 +154,9 @@ service cloud.firestore {
 
       // Business can update order status (cannot change userId, businessId, items)
       allow update: if isBusinessMember(resource.data.businessId) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderStatus', 'updatedAt', 'rejectionReason']);
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderStatus', 'updatedAt', 'rejectionReason'])
+         || (request.resource.data.orderStatus == 'completed' && request.resource.data.paymentStatus == 'paid'
+           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderStatus','updatedAt','paymentStatus'])));
 
       // Admin full control
       allow update, delete: if isAdmin();

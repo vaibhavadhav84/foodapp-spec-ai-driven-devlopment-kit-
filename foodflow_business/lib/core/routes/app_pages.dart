@@ -1,8 +1,5 @@
 import 'package:get/get.dart';
-import '../../features/auth/presentation/screens/login_screen.dart';
-import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
-import '../../features/dashboard/presentation/screens/main_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/orders/presentation/screens/live_orders_screen.dart';
 import '../../features/menu/presentation/screens/menu_management_screen.dart';
@@ -20,51 +17,51 @@ class AppPages {
   static final routes = [
     GetPage(
       name: AppRoutes.splash,
-      page: () => const SplashScreen(),
+      page: () => const MerchantGate(),
     ),
     GetPage(
       name: AppRoutes.login,
-      page: () => const LoginScreen(),
+      page: () => const MerchantGate(),
       transition: Transition.fadeIn,
     ),
     GetPage(
       name: AppRoutes.register,
-      page: () => const RegisterScreen(),
+      page: () => const MerchantGate(register: true),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: AppRoutes.main,
-      page: () => const MainScreen(),
+      page: () => const MerchantGate(),
       transition: Transition.fadeIn,
     ),
     GetPage(
       name: AppRoutes.dashboard,
-      page: () => const DashboardScreen(),
+      page: () => MerchantGate(approvedPage: () => const DashboardScreen()),
     ),
     GetPage(
       name: AppRoutes.orders,
-      page: () => const LiveOrdersScreen(),
+      page: () => MerchantGate(approvedPage: () => const LiveOrdersScreen()),
     ),
     GetPage(
       name: AppRoutes.menu,
-      page: () => const MenuManagementScreen(),
+      page: () => MerchantGate(approvedPage: () => const MenuManagementScreen()),
     ),
     GetPage(
       name: AppRoutes.addProduct,
-      page: () => const AddEditProductScreen(),
+      page: () => MerchantGate(approvedPage: () => const AddEditProductScreen()),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: AppRoutes.analytics,
-      page: () => const AnalyticsScreen(),
+      page: () => MerchantGate(approvedPage: () => const AnalyticsScreen()),
     ),
     GetPage(
       name: AppRoutes.businessSettings,
-      page: () => const SettingsScreen(),
+      page: () => MerchantGate(approvedPage: () => const SettingsScreen()),
     ),
     GetPage(
       name: AppRoutes.editBusiness,
-      page: () => const EditBusinessProfileScreen(),
+      page: () => MerchantGate(approvedPage: () => const EditBusinessProfileScreen()),
       transition: Transition.rightToLeft,
     ),
   ];

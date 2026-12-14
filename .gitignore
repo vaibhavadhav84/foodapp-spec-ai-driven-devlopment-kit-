@@ -8,7 +8,10 @@ Thumbs.db
 *.ipr
 *.iws
 
-
+# Applications
+# foodflow_admin/
+# foodflow_business/
+# foodflow_customer/
 
 # Secrets & Environment Files
 .env

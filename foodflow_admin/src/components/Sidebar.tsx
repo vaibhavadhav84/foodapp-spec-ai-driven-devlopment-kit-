@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -9,7 +11,7 @@ import {
   Users,
   UtensilsCrossed,
   Settings,
-  ShieldCheck,
+  LogOut,
   TrendingUp,
 } from 'lucide-react';
 
@@ -64,32 +66,8 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Footer Info */}
       <div className="sidebar-footer">
-        <div
-          style={{
-            width: '36px',
-            height: '36px',
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, #3B82F6, #1D4ED8)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'white',
-            fontWeight: 'bold',
-            fontSize: '0.85rem',
-          }}
-        >
-          SA
-        </div>
-        <div style={{ flex: 1, overflow: 'hidden' }}>
-          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'white', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            Super Admin
-          </div>
-          <div style={{ fontSize: '0.72rem', color: '#64748B', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <ShieldCheck size={12} color="#10B981" /> System Root
-          </div>
-        </div>
+        <button className="btn btn-secondary" onClick={() => signOut(auth)}><LogOut size={15} /> Sign out</button>
       </div>
     </aside>
   );

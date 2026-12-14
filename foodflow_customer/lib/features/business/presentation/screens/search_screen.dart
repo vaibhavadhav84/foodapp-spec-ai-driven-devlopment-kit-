@@ -8,7 +8,6 @@ import '../../../../core/constants/app_strings.dart';
 
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/services/menu_repository.dart';
-import '../../../business/data/business_repository.dart';
 import '../../../business/domain/models/business_model.dart';
 import '../../../product/domain/models/product_model.dart';
 
@@ -21,12 +20,8 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final BusinessRepository _businessRepo = BusinessRepository();
   final MenuRepository _menuRepo = MenuRepository();
-
-  List<BusinessModel> _businessResults = [];
-  List<ProductModel> _productResults = [];
-  bool _isLoading = false;
+  late var _catalog = _menuRepo.watchCatalog();
   String _query = '';
 
   @override
@@ -35,30 +30,11 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  Future<void> _search(String query) async {
-    if (query.trim().isEmpty) {
-      setState(() {
-        _businessResults = [];
-        _productResults = [];
-        _query = '';
-      });
-      return;
-    }
-
+  void _search(String query) {
+    final term = query.trim().toLowerCase();
     setState(() {
-      _isLoading = true;
-      _query = query;
-    });
-
-    final results = await Future.wait([
-      _businessRepo.searchBusinesses(query),
-      _menuRepo.searchProducts(query),
-    ]);
-
-    setState(() {
-      _businessResults = results[0] as List<BusinessModel>;
-      _productResults = results[1] as List<ProductModel>;
-      _isLoading = false;
+      if (_query.isEmpty && term.isNotEmpty) _catalog = _menuRepo.watchCatalog();
+      _query = term;
     });
   }
 
@@ -78,11 +54,7 @@ class _SearchScreenState extends State<SearchScreen> {
               color: AppColors.textTertiary,
             ),
           ),
-          onChanged: (v) {
-            Future.delayed(const Duration(milliseconds: 400), () {
-              if (_searchController.text == v) _search(v);
-            });
-          },
+          onChanged: _search,
         ),
         actions: [
           if (_searchController.text.isNotEmpty)
@@ -100,12 +72,6 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildBody() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
-    }
-
     if (_query.isEmpty) {
       return Center(
         child: Column(
@@ -128,21 +94,37 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
 
-    if (_businessResults.isEmpty && _productResults.isEmpty) {
-      return EmptyState(
-        icon: Icons.search_off_rounded,
-        title: 'No results found',
-        subtitle: 'Try a different search term',
-      );
-    }
+    return StreamBuilder<(List<BusinessModel>, List<ProductModel>)>(
+      stream: _catalog,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: TextButton(
+            onPressed: () => setState(() => _catalog = _menuRepo.watchCatalog()),
+            child: const Text('Could not load search results. Try again'),
+          ));
+        }
+        final catalog = snapshot.data;
+        if (catalog == null) return const Center(child: CircularProgressIndicator());
+        final businesses = catalog.$1.where((b) =>
+            b.name.toLowerCase().contains(_query) || b.businessType.label.toLowerCase().contains(_query));
+        final products = catalog.$2.where((p) =>
+            p.name.toLowerCase().contains(_query) || p.description.toLowerCase().contains(_query));
+        return _results(businesses, products);
+      },
+    );
+  }
 
+  Widget _results(Iterable<BusinessModel> businesses, Iterable<ProductModel> products) {
+    if (businesses.isEmpty && products.isEmpty) {
+      return const EmptyState(icon: Icons.search_off_rounded, title: 'No results found', subtitle: 'Try a different search term');
+    }
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (_businessResults.isNotEmpty) ...[
+        if (businesses.isNotEmpty) ...[
           Text('Restaurants & Businesses', style: AppTextStyles.h4),
           const SizedBox(height: 12),
-          ..._businessResults.map(
+          ...businesses.map(
             (b) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: _SearchBusinessTile(business: b),
@@ -150,10 +132,10 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           const SizedBox(height: 20),
         ],
-        if (_productResults.isNotEmpty) ...[
+        if (products.isNotEmpty) ...[
           Text('Food Items', style: AppTextStyles.h4),
           const SizedBox(height: 12),
-          ..._productResults.map(
+          ...products.map(
             (p) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: _SearchProductTile(product: p),

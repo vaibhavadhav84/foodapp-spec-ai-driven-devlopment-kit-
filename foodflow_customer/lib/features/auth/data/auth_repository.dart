@@ -1,9 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../domain/models/user_model.dart';
-import '../../../../core/constants/app_strings.dart';
-import '../../../../core/constants/app_enums.dart';
-import '../../../../core/mock/mock_data.dart';
+import '../../../core/constants/app_strings.dart';
+import '../../../core/constants/app_enums.dart';
+import '../../../core/mock/mock_data.dart';
 
 class AuthRepository {
   final FirebaseAuth _auth = FirebaseAuth.instance;

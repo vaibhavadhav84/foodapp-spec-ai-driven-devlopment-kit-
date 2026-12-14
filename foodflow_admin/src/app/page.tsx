@@ -20,34 +20,16 @@ import { BusinessApprovalModal } from '@/components/BusinessApprovalModal';
 import {
   mockMetrics,
   mockWeeklyRevenue,
-  mockBusinesses,
   mockOrders,
 } from '@/lib/mockData';
-import { Business } from '@/types';
+import { useMerchants } from '@/lib/merchantReviews';
 
 export default function DashboardOverview() {
-  const [businesses, setBusinesses] = useState<Business[]>(mockBusinesses);
-  const [selectedBusinessForApproval, setSelectedBusinessForApproval] =
-    useState<Business | null>(null);
-
-  const pendingBusinesses = businesses.filter((b) => b.status === 'pending');
+  const { merchants: businesses, loading, error, retry } = useMerchants();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = businesses.find(store => store.id === selectedId);
+  const pendingBusinesses = businesses.filter(store => store.status === 'pending');
   const recentOrders = mockOrders.slice(0, 5);
-
-  const handleApprove = (id: string, commissionRate: number) => {
-    setBusinesses((prev) =>
-      prev.map((b) =>
-        b.id === id ? { ...b, status: 'active', commissionRate, isOpen: true } : b
-      )
-    );
-    setSelectedBusinessForApproval(null);
-  };
-
-  const handleReject = (id: string, reason: string) => {
-    setBusinesses((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status: 'rejected' } : b))
-    );
-    setSelectedBusinessForApproval(null);
-  };
 
   return (
     <div>
@@ -66,6 +48,8 @@ export default function DashboardOverview() {
         </div>
       </div>
 
+      {loading && <p role="status">Loading merchant applications…</p>}
+      {error && <p role="alert">{error} <button className="btn btn-secondary" onClick={retry}>Retry</button></p>}
       {/* Metrics Row */}
       <div className="metric-grid">
         <StatCard
@@ -86,8 +70,8 @@ export default function DashboardOverview() {
         />
         <StatCard
           label="Active Outlets / Kitchens"
-          value={businesses.filter((b) => b.status === 'active').length}
-          subtitle={`${pendingBusinesses.length} pending approval`}
+          value={loading || error ? '—' : businesses.filter((b) => b.status === 'active').length}
+          subtitle={loading || error ? undefined : `${pendingBusinesses.length} pending approval`}
           icon={Store}
           iconColor="#10B981"
           iconBg="#ECFDF5"
@@ -143,7 +127,7 @@ export default function DashboardOverview() {
           <button
             className="btn"
             style={{ background: '#D97706', color: 'white' }}
-            onClick={() => setSelectedBusinessForApproval(pendingBusinesses[0])}
+            onClick={() => setSelectedId(pendingBusinesses[0].id)}
           >
             Review First Application
           </button>
@@ -166,7 +150,7 @@ export default function DashboardOverview() {
               <p style={{ fontSize: '0.8rem', color: '#64748B' }}>Gross merchandise value vs net platform cut</p>
             </div>
             <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#4F46E5', background: '#EEF2FF', padding: '4px 10px', borderRadius: '6px' }}>
-              Live Aggregate
+              Sample data
             </span>
           </div>
           <RevenueChart data={mockWeeklyRevenue} />
@@ -186,7 +170,7 @@ export default function DashboardOverview() {
         {/* Outlets Directory Preview */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Top Performing Outlets</h3>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Merchant directory</h3>
             <Link href="/businesses" style={{ fontSize: '0.85rem', color: '#4F46E5', fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}>
               View All <ArrowRight size={14} />
             </Link>
@@ -197,7 +181,7 @@ export default function DashboardOverview() {
                 <tr>
                   <th>Outlet</th>
                   <th>Type</th>
-                  <th>Total Sales</th>
+                  <th>Location</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -206,12 +190,12 @@ export default function DashboardOverview() {
                   <tr key={b.id}>
                     <td>
                       <div style={{ fontWeight: 600, color: '#0F172A' }}>{b.name}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{b.address.city}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{b.id}</div>
                     </td>
                     <td>
-                      <BusinessTypeBadge type={b.businessType} />
+                      {b.businessType ? <BusinessTypeBadge type={b.businessType} /> : 'Unavailable'}
                     </td>
-                    <td style={{ fontWeight: 700 }}>₹{b.totalRevenue.toLocaleString()}</td>
+                    <td style={{ fontWeight: 700 }}>{b.address || 'Unavailable'}</td>
                     <td>
                       <StatusBadge status={b.status} />
                     </td>
@@ -225,7 +209,7 @@ export default function DashboardOverview() {
         {/* Live Orders Feed Preview */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Live Platform Orders</h3>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Sample platform orders</h3>
             <Link href="/orders" style={{ fontSize: '0.85rem', color: '#4F46E5', fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}>
               Orders Feed <ArrowRight size={14} />
             </Link>
@@ -263,14 +247,7 @@ export default function DashboardOverview() {
       </div>
 
       {/* Approval Modal */}
-      {selectedBusinessForApproval && (
-        <BusinessApprovalModal
-          business={selectedBusinessForApproval}
-          onClose={() => setSelectedBusinessForApproval(null)}
-          onApprove={handleApprove}
-          onReject={handleReject}
-        />
-      )}
+      {selected && <BusinessApprovalModal key={selected.id} business={selected} onClose={() => setSelectedId(null)} />}
     </div>
   );
 }

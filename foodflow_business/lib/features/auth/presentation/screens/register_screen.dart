@@ -7,7 +7,9 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../controllers/auth_controller.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.accountEmail});
+
+  final String? accountEmail;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -16,7 +18,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
+  late final _emailController = TextEditingController(text: widget.accountEmail);
   final _phoneController = TextEditingController();
   final _businessNameController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -68,7 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Register your business and start managing live orders instantly',
+                  'Submit your store for review. You can return here to check the decision.',
                   style: AppTextStyles.bodyMedium,
                 ),
                 const SizedBox(height: 24),
@@ -129,6 +131,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
                 AppTextField(
                   controller: _emailController,
+                  enabled: widget.accountEmail == null,
                   label: 'Work Email Address',
                   hint: 'partner@kitchen.com',
                   prefixIcon: Icons.email_outlined,
@@ -155,7 +158,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-                AppTextField(
+                if (widget.accountEmail == null) AppTextField(
                   controller: _passwordController,
                   label: 'Password',
                   hint: '••••••••',
@@ -187,10 +190,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 28),
                 Obx(() => AppButton(
-                      text: 'Create Business Account',
+                      text: 'Submit application',
                       isLoading: authController.isLoading.value,
                       onPressed: _submit,
                     )),
+                if (widget.accountEmail != null)
+                  TextButton(onPressed: authController.signOut, child: const Text('Sign out')),
                 const SizedBox(height: 16),
               ],
             ),

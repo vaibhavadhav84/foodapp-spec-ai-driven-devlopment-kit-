@@ -25,7 +25,7 @@ class SettingsScreen extends StatelessWidget {
             // Business Card
             Obx(() {
               final business = businessController.currentBusiness.value;
-              final user = authController.currentUser.value;
+              final user = authController.session.value.profile;
 
               return Container(
                 padding: const EdgeInsets.all(16),

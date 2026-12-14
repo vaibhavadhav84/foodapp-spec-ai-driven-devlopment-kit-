@@ -13,18 +13,8 @@ class AnalyticsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    ever(_authController.currentUser, (user) {
-      if (user?.businessId != null) {
-        summary.bindStream(
-          _analyticsRepository.watchAnalytics(user!.businessId!),
-        );
-      }
-    });
-
-    if (_authController.currentBusinessId != null) {
-      summary.bindStream(
-        _analyticsRepository.watchAnalytics(_authController.currentBusinessId!),
-      );
-    }
+    summary.bindStream(_authController.watchApprovedStore(_analyticsRepository.watchAnalytics, BusinessAnalyticsSummary.empty()));
   }
+
+
 }

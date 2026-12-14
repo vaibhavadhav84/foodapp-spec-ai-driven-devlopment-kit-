@@ -1,104 +1,90 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:rxdart/rxdart.dart';
+
+import '../../features/business/data/business_repository.dart';
+import '../../features/business/domain/models/business_model.dart';
 import '../../features/menu/domain/models/category_model.dart';
 import '../../features/product/domain/models/product_model.dart';
 import '../constants/app_strings.dart';
-import '../mock/mock_data.dart';
 
 class MenuRepository {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  MenuRepository({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance,
+      _businesses = BusinessRepository(firestore: firestore);
 
-  /// Stream categories for a business
-  Stream<List<CategoryModel>> watchCategories(String businessId) {
-    return _firestore
-        .collection(FirebaseCollections.categories)
-        .where('businessId', isEqualTo: businessId)
-        .where('isActive', isEqualTo: true)
-        .orderBy('sortOrder')
-        .snapshots()
-        .map((snap) {
-          final list = snap.docs.map((d) => CategoryModel.fromFirestore(d)).toList();
-          if (list.isNotEmpty) return list;
-          return MockData.categories.where((c) => c.businessId == businessId).toList();
-        })
-        .handleError((_) => MockData.categories.where((c) => c.businessId == businessId).toList());
-  }
+  final FirebaseFirestore _firestore;
+  final BusinessRepository _businesses;
 
-  /// Stream products for a business
-  Stream<List<ProductModel>> watchProducts(String businessId) {
-    return _firestore
+  Stream<List<CategoryModel>> watchCategories(String businessId) => _firestore
+      .collection(FirebaseCollections.categories)
+      .where('businessId', isEqualTo: businessId)
+      .where('isActive', isEqualTo: true)
+      .snapshots(includeMetadataChanges: true)
+      .map((snapshot) {
+        if (snapshot.metadata.isFromCache ||
+            snapshot.metadata.hasPendingWrites) {
+          return <CategoryModel>[];
+        }
+        return snapshot.docs.map(CategoryModel.fromFirestore).toList()
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      });
+
+  Stream<List<ProductModel>> watchProducts(
+    String businessId, {
+    bool featured = false,
+  }) {
+    var query = _firestore
         .collection(FirebaseCollections.products)
         .where('businessId', isEqualTo: businessId)
-        .where('isAvailable', isEqualTo: true)
-        .snapshots()
-        .map((snap) {
-          final list = snap.docs.map((d) => ProductModel.fromFirestore(d)).toList();
-          if (list.isNotEmpty) return list;
-          return MockData.products.where((p) => p.businessId == businessId).toList();
-        })
-        .handleError((_) => MockData.products.where((p) => p.businessId == businessId).toList());
+        .where('isAvailable', isEqualTo: true);
+    if (featured) query = query.where('isFeatured', isEqualTo: true).limit(20);
+    return query.snapshots(includeMetadataChanges: true).map((snapshot) {
+      if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) {
+        return <ProductModel>[];
+      }
+      return snapshot.docs.map(ProductModel.fromFirestore).toList();
+    });
   }
 
-  /// Stream featured products across all businesses
-  Stream<List<ProductModel>> watchFeaturedProducts() {
+  // A directory-wide product query cannot satisfy the per-store visibility
+  // rule. Subscribe only to known active stores and replace the subscriptions
+  // when approval changes.
+  Stream<(List<BusinessModel>, List<ProductModel>)> watchCatalog({
+    bool featured = false,
+  }) {
+    return _businesses.watchActiveBusinesses().switchMap((stores) {
+      final empty = (stores, <ProductModel>[]);
+      if (stores.isEmpty) return Stream.value(empty);
+      return Rx.combineLatestList(
+            stores.map((store) => watchProducts(store.id, featured: featured)),
+          )
+          .map((lists) => (stores, lists.expand((list) => list).toList()))
+          .startWith(empty);
+    });
+  }
+
+  Stream<List<ProductModel>> watchFeaturedProducts() => watchCatalog(
+    featured: true,
+  ).map((catalog) => catalog.$2.take(20).toList());
+
+  Stream<ProductModel?> watchProduct(String id) {
+    if (id.isEmpty) return Stream.value(null);
     return _firestore
         .collection(FirebaseCollections.products)
-        .where('isFeatured', isEqualTo: true)
-        .where('isAvailable', isEqualTo: true)
-        .limit(20)
-        .snapshots()
-        .map((snap) {
-          final list = snap.docs.map((d) => ProductModel.fromFirestore(d)).toList();
-          if (list.isNotEmpty) return list;
-          return MockData.products.where((p) => p.isFeatured).toList();
-        })
-        .handleError((_) => MockData.products.where((p) => p.isFeatured).toList());
-  }
-
-  /// Get a single product
-  Future<ProductModel?> getProduct(String productId) async {
-    try {
-      final doc = await _firestore
-          .collection(FirebaseCollections.products)
-          .doc(productId)
-          .get();
-      if (doc.exists) return ProductModel.fromFirestore(doc);
-    } catch (_) {}
-
-    return MockData.products.firstWhereOrNull((p) => p.id == productId) ??
-        MockData.products.first;
-  }
-
-  /// Search products by name (client-side for MVP)
-  Future<List<ProductModel>> searchProducts(String query) async {
-    try {
-      final snap = await _firestore
-          .collection(FirebaseCollections.products)
-          .where('isAvailable', isEqualTo: true)
-          .get();
-
-      final list = snap.docs
-          .map((d) => ProductModel.fromFirestore(d))
-          .where((p) =>
-              p.name.toLowerCase().contains(query.toLowerCase()) ||
-              p.description.toLowerCase().contains(query.toLowerCase()))
-          .toList();
-
-      if (list.isNotEmpty) return list;
-    } catch (_) {}
-
-    return MockData.products
-        .where((p) =>
-            p.name.toLowerCase().contains(query.toLowerCase()) ||
-            p.description.toLowerCase().contains(query.toLowerCase()))
-        .toList();
-  }
-}
-
-extension _ListExtMenu<T> on List<T> {
-  T? firstWhereOrNull(bool Function(T element) test) {
-    for (var element in this) {
-      if (test(element)) return element;
-    }
-    return null;
+        .doc(id)
+        .snapshots(includeMetadataChanges: true)
+        .switchMap((snapshot) {
+          if (!snapshot.exists ||
+              snapshot.metadata.isFromCache ||
+              snapshot.metadata.hasPendingWrites ||
+              snapshot.data()?['isAvailable'] != true) {
+            return Stream<ProductModel?>.value(null);
+          }
+          final product = ProductModel.fromFirestore(snapshot);
+          return _businesses
+              .watchBusiness(product.businessId)
+              .map((store) => store == null ? null : product)
+              .startWith(null);
+        });
   }
 }

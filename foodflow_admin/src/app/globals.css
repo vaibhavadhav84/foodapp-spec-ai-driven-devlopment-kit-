@@ -504,3 +504,37 @@ h1, h2, h3, h4, .brand-font {
   font-size: 1.25rem;
   font-weight: 700;
 }
+
+.access-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+.access-panel { width: min(100%, 25rem); }
+.access-panel h1, .review-heading h2 { font-size: 1.4rem; }
+.review-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1rem;
+  color: #1e293b;
+}
+.review-dialog::backdrop { background: rgb(15 23 42 / 55%); }
+.review-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.review-details { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1rem; margin: 1.25rem 0; }
+.review-details dt { color: #475569; }
+.review-details dd { overflow-wrap: anywhere; }
+.review-form { display: grid; gap: 1rem; margin-top: 1.25rem; }
+.review-form label { display: grid; gap: .35rem; }
+.review-form input, .review-form select, .review-form textarea {
+  padding: .6rem;
+  border: 1px solid #94a3b8;
+  border-radius: .5rem;
+  color: inherit;
+  font: inherit;
+}
+.review-form textarea { min-height: 5rem; }
+.review-dialog [role="alert"], .access-screen [role="alert"] { color: #b91c1c; margin: 1rem 0; }

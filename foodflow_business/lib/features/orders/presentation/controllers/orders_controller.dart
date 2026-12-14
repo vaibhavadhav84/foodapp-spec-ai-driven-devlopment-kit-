@@ -16,19 +16,7 @@ class OrdersController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    ever(_authController.currentUser, (user) {
-      if (user?.businessId != null) {
-        allOrders.bindStream(
-          _orderRepository.watchBusinessOrders(user!.businessId!),
-        );
-      }
-    });
-
-    if (_authController.currentBusinessId != null) {
-      allOrders.bindStream(
-        _orderRepository.watchBusinessOrders(_authController.currentBusinessId!),
-      );
-    }
+    allOrders.bindStream(_authController.watchApprovedStore(_orderRepository.watchBusinessOrders, <OrderModel>[]));
   }
 
   List<OrderModel> get pendingOrders =>
