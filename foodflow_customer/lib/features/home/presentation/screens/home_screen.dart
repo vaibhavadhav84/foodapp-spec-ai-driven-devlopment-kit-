@@ -75,6 +75,8 @@ class _HomeScreenState extends State<HomeScreen> {
         final user = auth.currentUser;
         return Row(
           children: [
+            const FoodFlowLogo(size: 36),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,6 +90,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Text(
                     user?.name.split(' ').first ?? 'Foodie',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.h3,
                   ),
                 ],

@@ -3,11 +3,8 @@ import '../../../core/constants/app_enums.dart';
 import '../../../core/constants/app_strings.dart';
 import '../domain/models/order_model.dart';
 
-import '../../../core/mock/mock_data.dart';
-
 class OrderRepository {
   final FirebaseFirestore _firestore;
-  static final List<OrderModel> _inMemoryOrders = List.from(MockData.orders);
 
   OrderRepository({FirebaseFirestore? firestore})
       : _firestore = firestore ?? FirebaseFirestore.instance;
@@ -18,11 +15,7 @@ class OrderRepository {
         .where('businessId', isEqualTo: businessId)
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snapshot) {
-          final list = snapshot.docs.map((doc) => OrderModel.fromFirestore(doc)).toList();
-          return list.isNotEmpty ? list : _inMemoryOrders;
-        })
-        .handleError((_) => _inMemoryOrders);
+        .map((snapshot) => snapshot.docs.map(OrderModel.fromFirestore).toList());
   }
 
   Stream<List<OrderModel>> watchActiveOrders(String businessId) {
@@ -37,12 +30,7 @@ class OrderRepository {
         ])
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snapshot) {
-          final list = snapshot.docs.map((doc) => OrderModel.fromFirestore(doc)).toList();
-          if (list.isNotEmpty) return list;
-          return _inMemoryOrders.where((o) => o.isActive).toList();
-        })
-        .handleError((_) => _inMemoryOrders.where((o) => o.isActive).toList());
+        .map((snapshot) => snapshot.docs.map(OrderModel.fromFirestore).toList());
   }
 
   Future<void> updateOrderStatus({

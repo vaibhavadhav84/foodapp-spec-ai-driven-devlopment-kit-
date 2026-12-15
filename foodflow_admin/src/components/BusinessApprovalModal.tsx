@@ -14,9 +14,10 @@ export function BusinessApprovalModal({ business, onClose }: { business: Merchan
   const [commission, setCommission] = useState('5');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [outcome, setOutcome] = useState<Awaited<ReturnType<typeof decideMerchant>> | null>(null);
   const [error, setError] = useState('');
   const { id, ownerId, phone, status } = business;
+  const pending = status === 'pending' && !details?.decision && !outcome;
 
   useEffect(() => {
     const element = dialog.current;
@@ -41,12 +42,17 @@ export function BusinessApprovalModal({ business, onClose }: { business: Merchan
     setBusy(true);
     setError('');
     try {
-      await decideMerchant(id, action === 'active'
+      const result = await decideMerchant(id, action === 'active'
         ? { status: action, commissionRate: commission.trim() ? Number(commission) : NaN }
         : { status: action, rejectionReason: reason });
-      setSaved(true);
+      setOutcome(result);
+      setRevision(value => value + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to save the decision. Try again.');
+      // Read back the private decision before allowing another submission.
+      setError(cause instanceof Error && !('code' in cause)
+        ? cause.message
+        : 'Unable to confirm the decision. Check the current status before retrying.');
+      setRevision(value => value + 1);
     } finally {
       setBusy(false);
     }
@@ -61,7 +67,7 @@ export function BusinessApprovalModal({ business, onClose }: { business: Merchan
         <h2 id={titleId}>{business.name}</h2>
         <button className="btn btn-secondary" onClick={onClose} disabled={busy}>Close</button>
       </header>
-      <p><StatusBadge status={status ?? 'Unavailable'} /> · {business.businessType || 'Type unavailable'}</p>
+      <p><StatusBadge status={status === 'pending' && details?.decision ? details.decision : status ?? 'Unavailable'} /> · {business.businessType || 'Type unavailable'}</p>
       {detailsError && <p role="alert">Unable to load review details. <button className="btn btn-secondary" onClick={() => setRevision(v => v + 1)}>Retry</button></p>}
       {!details && !detailsError && <p role="status">Loading application…</p>}
       {details && (
@@ -70,7 +76,7 @@ export function BusinessApprovalModal({ business, onClose }: { business: Merchan
           <dt>Email</dt><dd>{details.email}</dd>
           <dt>Phone</dt><dd>{details.phone}</dd>
           <dt>Address</dt><dd>{business.address || 'Unavailable'}</dd>
-          {status !== 'pending' && <>
+          {!pending && <>
             <dt>Reviewer ID</dt><dd>{details.reviewedBy || 'Unavailable'}</dd>
             <dt>Decision time</dt><dd>{details.reviewedAt || 'Unavailable'}</dd>
             {details.commissionRate !== undefined && <><dt>Commission</dt><dd>{details.commissionRate}%</dd></>}
@@ -79,8 +85,9 @@ export function BusinessApprovalModal({ business, onClose }: { business: Merchan
         </dl>
       )}
       {error && <p role="alert">{error}</p>}
-      {saved && <p role="status">Decision recorded.</p>}
-      {status === 'pending' && !saved && details && (
+      {outcome === 'saved' && <p role="status">Decision recorded.</p>}
+      {outcome === 'already-decided' && <p role="status">This application already has a saved decision.</p>}
+      {pending && details && (
         <form className="review-form" onSubmit={submit}>
           <label>Decision<select disabled={busy} value={action} onChange={e => setAction(e.target.value as typeof action)}>
             <option value="active">Approve</option><option value="rejected">Reject</option>

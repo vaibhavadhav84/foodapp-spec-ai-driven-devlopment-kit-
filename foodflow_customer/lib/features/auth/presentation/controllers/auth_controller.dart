@@ -1,11 +1,17 @@
+import 'dart:async';
 import 'package:get/get.dart';
+import 'package:rxdart/rxdart.dart' show SwitchMapExtension, StartWithExtension;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/models/user_model.dart';
 import '../../../../core/routes/app_routes.dart';
 
 class AuthController extends GetxController {
-  final AuthRepository _repo = AuthRepository();
+  AuthController({AuthRepository? repository})
+    : _repo = repository ?? AuthRepository();
+
+  final AuthRepository _repo;
+  late final StreamSubscription<UserModel?> _session;
 
   final Rx<UserModel?> user = Rx<UserModel?>(null);
   final RxBool isLoading = false.obs;
@@ -14,23 +20,39 @@ class AuthController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    // Listen to auth state changes
-    ever(user, _handleAuthState);
-    _repo.authStateChanges.listen(_onAuthStateChanged);
+    _session = _repo.authStateChanges
+        .map((account) => account?.uid)
+        .distinct()
+        .switchMap(
+          (uid) => uid == null
+              ? Stream<UserModel?>.value(null)
+              : _repo.userStream(uid).startWith(null),
+        )
+        .listen(
+          _setProfile,
+          onError: (Object _) {
+            _setProfile(null);
+            errorMessage.value =
+                'Could not verify your account. Sign in again.';
+          },
+        );
   }
 
-  void _onAuthStateChanged(User? firebaseUser) {
-    if (firebaseUser != null) {
-      _repo.userStream(firebaseUser.uid).listen((userModel) {
-        user.value = userModel;
-      });
-    } else {
-      user.value = null;
+  void _setProfile(UserModel? profile) {
+    final previousId = user.value?.id;
+    user.value = profile;
+    if (previousId != null &&
+        previousId != profile?.id &&
+        Get.currentRoute.isNotEmpty &&
+        Get.currentRoute != AppRoutes.login) {
+      Get.offAllNamed(AppRoutes.login);
     }
   }
 
-  void _handleAuthState(UserModel? userModel) {
-    // handled by SplashScreen
+  @override
+  void onClose() {
+    _session.cancel();
+    super.onClose();
   }
 
   bool get isAuthenticated => user.value != null;
@@ -41,6 +63,7 @@ class AuthController extends GetxController {
       isLoading.value = true;
       errorMessage.value = '';
       final userModel = await _repo.signIn(email: email, password: password);
+      if (_repo.currentFirebaseUser?.uid != userModel.id) return;
       user.value = userModel;
       Get.offAllNamed(AppRoutes.main);
     } on FirebaseAuthException catch (e) {
@@ -67,6 +90,7 @@ class AuthController extends GetxController {
         password: password,
         phone: phone,
       );
+      if (_repo.currentFirebaseUser?.uid != userModel.id) return;
       user.value = userModel;
       Get.offAllNamed(AppRoutes.main);
     } on FirebaseAuthException catch (e) {
@@ -97,8 +121,7 @@ class AuthController extends GetxController {
 
   Future<void> signOut() async {
     await _repo.signOut();
-    user.value = null;
-    Get.offAllNamed(AppRoutes.login);
+    _setProfile(null);
   }
 
   String _mapFirebaseError(String code) {

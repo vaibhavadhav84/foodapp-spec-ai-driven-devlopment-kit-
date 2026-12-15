@@ -47,7 +47,7 @@ export default function MenuExplorerPage() {
         <div>
           <h1 className="page-title">Platform Menu & Dish Catalog</h1>
           <p className="page-subtitle">
-            Search and inspect food items listed across all partner restaurants, canteens, and cafes.
+            Explore sample dishes and availability across example stores.
           </p>
         </div>
       </div>

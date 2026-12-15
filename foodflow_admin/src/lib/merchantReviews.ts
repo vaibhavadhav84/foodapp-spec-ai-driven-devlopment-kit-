@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, doc, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, onSnapshot, Timestamp } from 'firebase/firestore';
 import { auth, db } from './firebase';
+import { saveMerchantDecision, type Decision } from './saveMerchantDecision';
 import type { BusinessStatus, BusinessType } from '@/types';
 
 export interface Merchant {
@@ -15,8 +16,6 @@ export interface Merchant {
   phone: string;
 }
 
-export type Decision = { status: 'active'; commissionRate: number } | { status: 'rejected'; rejectionReason: string };
-
 export function useMerchants() {
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,10 +23,29 @@ export function useMerchants() {
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    setLoading(true);
     setError('');
-    return onSnapshot(collection(db, 'businesses'), { includeMetadataChanges: true }, snapshot => {
-      if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+    // A local snapshot can arrive before the server has checked this session.
+    // Hide it and give the observer time to reconnect before offering a retry.
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    function waitForServer() {
+      if (timeout !== undefined) return;
+      setMerchants([]);
+      setLoading(true);
+      timeout = setTimeout(() => {
+        setLoading(false);
+        setError('Unable to confirm current store status. Check your connection.');
+      }, 10000);
+    }
+    waitForServer();
+    const unsubscribe = onSnapshot(collection(db, 'businesses'), { includeMetadataChanges: true }, snapshot => {
+      if (snapshot.metadata.fromCache) {
+        waitForServer();
+        return;
+      }
+      if (snapshot.metadata.hasPendingWrites) return;
+      clearTimeout(timeout);
+      timeout = undefined;
+      setError('');
       const rows = snapshot.docs.map(record => {
         const data = record.data();
         const address = data.address ?? {};
@@ -41,10 +59,15 @@ export function useMerchants() {
       setMerchants(rows);
       setLoading(false);
     }, () => {
+      clearTimeout(timeout);
       setMerchants([]);
       setLoading(false);
       setError('Unable to load stores. Check your access and connection.');
     });
+    return () => {
+      clearTimeout(timeout);
+      unsubscribe();
+    };
   }, [revision]);
   return { merchants, loading, error, retry: () => setRevision(value => value + 1) };
 }
@@ -59,6 +82,7 @@ export async function loadReview(merchant: Pick<Merchant, 'id' | 'ownerId' | 'ph
     name: String(profile?.data()?.name || 'Unavailable'),
     email: String(profile?.data()?.email || 'Unavailable'),
     phone: String(profile?.data()?.phone || merchant.phone || 'Unavailable'),
+    decision: data?.status as Decision['status'] | undefined,
     reviewedBy: data?.reviewedBy as string | undefined,
     reviewedAt: data?.reviewedAt instanceof Timestamp ? data.reviewedAt.toDate().toLocaleString() : undefined,
     commissionRate: data?.commissionRate as number | undefined,
@@ -66,26 +90,8 @@ export async function loadReview(merchant: Pick<Merchant, 'id' | 'ownerId' | 'ph
   };
 }
 
-export async function decideMerchant(id: string, decision: Decision) {
+export async function decideMerchant(id: string, decision: Decision): Promise<'saved' | 'already-decided'> {
   const user = auth.currentUser;
   if (!user) throw new Error('Sign in again before reviewing.');
-  if (decision.status === 'active' && (!Number.isInteger(decision.commissionRate * 2) || decision.commissionRate < 0 || decision.commissionRate > 30)) {
-    throw new Error('Enter a rate from 0% to 30% in steps of 0.5%.');
-  }
-  if (decision.status === 'rejected' && !decision.rejectionReason.trim()) throw new Error('Enter a rejection reason.');
-  const store = doc(db, 'businesses', id);
-  const review = doc(db, 'merchantReviews', id);
-  await runTransaction(db, async transaction => {
-    const current = await transaction.get(store);
-    if (!current.exists()) throw new Error('This application is no longer available.');
-    if (current.get('status') !== 'pending') throw new Error('This application has already been decided. Its saved outcome is shown when the queue refreshes.');
-    const terms = decision.status === 'active'
-      ? { commissionRate: decision.commissionRate }
-      : { rejectionReason: decision.rejectionReason.trim() };
-    transaction.set(review, {
-      ...terms, ownerId: current.get('ownerId') || '', status: decision.status,
-      reviewedBy: user.uid, reviewedAt: serverTimestamp(),
-    });
-    transaction.update(store, { status: decision.status, updatedAt: serverTimestamp() });
-  });
+  return saveMerchantDecision(db, user.uid, id, decision);
 }

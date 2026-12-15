@@ -3,8 +3,6 @@ import 'package:get/get.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_widgets.dart';
-import '../../../../core/constants/app_strings.dart';
-
 import '../../../../core/routes/app_routes.dart';
 import '../../domain/models/order_model.dart';
 
@@ -49,13 +47,13 @@ class OrderConfirmationScreen extends StatelessWidget {
               const SizedBox(height: 32),
 
               Text(
-                AppStrings.orderConfirmed,
+                'Order submitted',
                 style: AppTextStyles.displayMedium,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               Text(
-                'Your order ${order.orderNumber} has been placed successfully.',
+                'Your order ${order.orderNumber} is awaiting merchant acceptance. Payment is pending.',
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.textSecondary,
                 ),

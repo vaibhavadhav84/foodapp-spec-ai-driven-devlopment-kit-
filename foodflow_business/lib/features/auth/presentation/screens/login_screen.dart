@@ -49,32 +49,16 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySurface,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.storefront_rounded,
-                          size: 40,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ),
+                  const Center(child: FoodFlowLogo(size: 80)),
                   const SizedBox(height: 24),
                   Text(
-                    'Partner Sign In',
+                    'FoodFlow Business',
                     style: AppTextStyles.h1,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Manage your live kitchen, orders and menus',
+                    'Sign in to manage your kitchen, orders and menus.',
                     style: AppTextStyles.bodyMedium,
                     textAlign: TextAlign.center,
                   ),

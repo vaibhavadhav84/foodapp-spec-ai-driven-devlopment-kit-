@@ -1,5 +1,6 @@
 'use client';
 
+import { FoodFlowLogo } from './FoodFlowLogo';
 import Link from 'next/link';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -31,9 +32,7 @@ export function Sidebar() {
     <aside className="sidebar">
       {/* Brand Header */}
       <div className="sidebar-header">
-        <div className="brand-logo-icon">
-          <UtensilsCrossed size={22} />
-        </div>
+        <FoodFlowLogo size={38} />
         <div>
           <div className="brand-title">
             FoodFlow <span className="brand-badge">Admin</span>

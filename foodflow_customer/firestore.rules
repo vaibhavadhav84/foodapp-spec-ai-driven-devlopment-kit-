@@ -29,13 +29,17 @@ service cloud.firestore {
       return isAuthenticated() && store(id).ownerId == request.auth.uid && activeStore(id);
     }
 
+    function nonBlank(value) {
+      return value is string && value.matches('(?s).*[^\\s].*');
+    }
+
     function creatingOwnStore(id) {
       let data = request.resource.data;
       let profile = getAfter(/databases/$(database)/documents/users/$(id)).data;
       return isUser(id) && data.ownerId == id
         && profile.role == 'business_owner' && profile.businessId == id
         && data.status == 'pending' && data.isOpen == false
-        && data.get('phone', '') == '' && data.name is string && data.name.size() > 0
+        && data.get('phone', '') == '' && nonBlank(data.name)
         && data.businessType in ['canteen','mess','cafe','restaurant','hotel','waffle_shop','cake_shop']
         && data.keys().hasOnly(['ownerId','status','isOpen','phone','name','businessType','description',
           'logo','coverImage','address','openingTime','closingTime','supportedOrderTypes',
@@ -64,7 +68,7 @@ service cloud.firestore {
             && int(data.commissionRate * 2) == data.commissionRate * 2)
           || (data.status == 'rejected'
             && data.keys().hasOnly(['ownerId','status','reviewedBy','reviewedAt','rejectionReason'])
-            && data.rejectionReason is string && data.rejectionReason.matches('(?s).*[^\\s].*')));
+            && nonBlank(data.rejectionReason)));
     }
 
     match /users/{userId} {
@@ -72,6 +76,8 @@ service cloud.firestore {
       allow create: if isUser(userId)
         && (request.resource.data.role == 'customer' && request.resource.data.get('businessId', null) == null
           || request.resource.data.role == 'business_owner' && request.resource.data.businessId == userId
+            && nonBlank(request.resource.data.name) && nonBlank(request.resource.data.phone)
+            && nonBlank(request.resource.data.email)
             && getAfter(/databases/$(database)/documents/businesses/$(userId)).data.ownerId == userId
             && getAfter(/databases/$(database)/documents/businesses/$(userId)).data.status == 'pending');
       allow update: if isAdmin() || (isUser(userId) &&
@@ -86,7 +92,9 @@ service cloud.firestore {
       allow list: if isAdmin() || resource.data.status == 'active' || isUser(resource.data.ownerId);
       allow create: if creatingOwnStore(businessId);
       allow update: if (isAdmin() && (reviewMatchesStore(businessId)
-          || (resource.data.status in ['active','suspended'] && request.resource.data.status in ['active','suspended']
+          || (((resource.data.status == 'active' && request.resource.data.status == 'suspended')
+              || (resource.data.status == 'suspended' && request.resource.data.status == 'active'))
+            && request.resource.data.get('isOpen', false) == false
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','isOpen','updatedAt']))))
         || (isBusinessMember(businessId) && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['name','description','address','phone','logo','coverImage','openingTime',
@@ -132,6 +140,11 @@ service cloud.firestore {
 
     // ---------- ORDERS ----------
 
+    function consumesCart(userId, businessId) {
+      let cart = /databases/$(database)/documents/carts/$(userId);
+      return get(cart).data.businessId == businessId && !existsAfter(cart);
+    }
+
     match /orders/{orderId} {
       // Customer can read their own orders
       allow read: if isAuthenticated() &&
@@ -139,11 +152,14 @@ service cloud.firestore {
          isBusinessMember(resource.data.businessId) ||
          isAdmin());
 
-      // Customers can create orders (only for active businesses)
+      // Approval permits discovery. The owner opens the store separately.
       allow create: if isAuthenticated() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.orderStatus == 'pending' &&
-        get(/databases/$(database)/documents/businesses/$(request.resource.data.businessId)).data.status == 'active';
+        request.resource.data.paymentStatus == 'pending' &&
+        activeStore(request.resource.data.businessId) &&
+        store(request.resource.data.businessId).get('isOpen', false) == true &&
+        consumesCart(request.auth.uid, request.resource.data.businessId);
 
       // Customers can cancel their own pending orders only
       allow update: if isAuthenticated() &&

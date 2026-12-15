@@ -4,6 +4,8 @@ import '../../features/cart/domain/models/cart_model.dart';
 import '../constants/app_strings.dart';
 import '../constants/app_enums.dart';
 
+enum CheckoutFailure implements Exception { storeUnavailable, cartChanged }
+
 class OrderRepository {
   OrderRepository({FirebaseFirestore? firestore})
     : _firestore = firestore ?? FirebaseFirestore.instance;
@@ -32,6 +34,9 @@ class OrderRepository {
     required PaymentMethod paymentMethod,
     double discount = 0,
   }) async {
+    if (cart.userId != userId || cart.isEmpty) {
+      throw CheckoutFailure.cartChanged;
+    }
     final orderId = _uuid.v4();
     final orderNumber =
         '#FF-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
@@ -57,14 +62,39 @@ class OrderRepository {
       updatedAt: DateTime.now(),
     );
 
-    final batch = _firestore.batch();
-    batch.set(
-      _firestore.collection(FirebaseCollections.orders).doc(orderId),
-      order.toFirestore(),
-    );
-    batch.delete(_firestore.collection(FirebaseCollections.carts).doc(userId));
-    await batch.commit();
-
+    final storeRef = _firestore
+        .collection(FirebaseCollections.businesses)
+        .doc(cart.businessId);
+    final cartRef = _firestore
+        .collection(FirebaseCollections.carts)
+        .doc(userId);
+    final orderRef = _firestore
+        .collection(FirebaseCollections.orders)
+        .doc(orderId);
+    // A simultaneous closure or a second checkout invalidates these reads.
+    // Only the transaction that consumes this version of the cart may succeed.
+    await _firestore.runTransaction((transaction) async {
+      final Map<String, dynamic>? store;
+      try {
+        store = (await transaction.get(storeRef)).data();
+      } on FirebaseException catch (error) {
+        if (error.code == 'permission-denied') {
+          throw CheckoutFailure.storeUnavailable;
+        }
+        rethrow;
+      }
+      if (store?['status'] != BusinessStatus.active.value ||
+          store?['isOpen'] != true) {
+        throw CheckoutFailure.storeUnavailable;
+      }
+      final saved = (await transaction.get(cartRef)).data();
+      if (saved?['businessId'] != cart.businessId ||
+          saved?['updatedAt'] != Timestamp.fromDate(cart.updatedAt)) {
+        throw CheckoutFailure.cartChanged;
+      }
+      transaction.set(orderRef, order.toFirestore());
+      transaction.delete(cartRef);
+    });
     return order;
   }
 

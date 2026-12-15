@@ -1,8 +1,8 @@
 # Merchant onboarding and admin approval
 
-**Branch** `feature/foodflow-apps`  
-**Created** 2026-12-14  
-**Status** Approved for implementation under delegated product review  
+**Branch** `feature/foodflow-apps`
+**Created** 2026-12-14
+**Status** Approved for implementation under delegated product review
 **Input** Merchant onboarding and admin approval
 
 ## User Scenarios & Testing
@@ -28,6 +28,16 @@ An authorized platform admin reviews the merchant and store details and makes on
 3. Given a rejection with a written reason, when the decision is saved, then the merchant sees the reason on return, the application leaves the queue, and the store stays unavailable to customers.
 4. Given simultaneous reviews, when one decision has already been saved, then a later attempt shows the recorded outcome and preserves its reviewer, time and terms.
 
+### User Story 3 — Open an approved store (P1)
+
+A newly approved owner sees their own empty workspace and chooses when to start taking orders.
+
+**Independent test.** Start with an approved, closed store. Verify its empty workspace, attempt checkout, open the store, and submit again.
+
+1. Given an approved closed store, when a customer tries to order, then the cart remains available and the customer sees that ordering is unavailable.
+2. Given an open approved store with an available item, when checkout succeeds, then both parties can identify the same pending order with payment outstanding.
+3. Given a signed-in owner, when the session ends or access is revoked, then the store workspace closes and its records disappear. A subsequent login failure shows an error.
+
 ### Edge Cases
 
 - If a submission or decision cannot be confirmed, show the failure or current status and allow a safe retry.
@@ -46,6 +56,8 @@ An authorized platform admin reviews the merchant and store details and makes on
 - **FR-005** Each decision must record the reviewer and decision time. All admin and merchant views must show the saved outcome after refresh. Repeated or conflicting decisions must preserve the first successful decision.
 - **FR-006** The service must protect private application details from unrelated users, including via direct links. Applicants must be unable to approve themselves or change their approval terms.
 - **FR-007** Introducing onboarding must preserve existing store statuses and allow review of existing pending applications. Missing optional details must be identified as unavailable in the review view.
+- **FR-008** An approved store must remain closed to new orders until its owner opens it. Customers may still find a closed approved store. A denied order must leave the cart available and show a failure.
+- **FR-009** Sign-in failures, empty queues and empty catalogs must never substitute sample identities, records or totals. After sign-out or a loss of access, private data from the previous session must disappear. Separate demonstrations must identify sample content and prevent live changes.
 
 ### Key Entities
 
@@ -62,6 +74,8 @@ An authorized platform admin reviews the merchant and store details and makes on
 - **SC-003** In a two-reviewer conflict, exactly one decision survives. Its reviewer, time and terms match in both review sessions after refresh.
 - **SC-004** Across pending and rejected stores, customer browse, search, direct access and attempted orders yield zero exposed menus or accepted orders. Unrelated users can neither view private applications nor change a decision.
 - **SC-005** Existing active, pending, rejected and suspended stores retain their status when the feature is introduced. An existing pending store can subsequently complete review.
+- **SC-006** An order attempted immediately after approval creates zero orders and preserves the cart. After opening, an eligible submission creates one pending, unpaid order.
+- **SC-007** On first opening a new store there are zero sample orders, menu entries or sales. A failed sign-in and an account switch each expose zero records from another account.
 
 ## Assumptions
 
@@ -76,3 +90,10 @@ An authorized platform admin reviews the merchant and store details and makes on
 - Manual review applies to every new application. Approval makes the store discoverable. A new store starts closed and its owner opens it separately when ready.
 - The owner’s contact details and review terms are private. Existing store contact information explicitly published by a merchant remains public for active stores.
 - The first completed decision is final for this application. A reviewer who encounters a conflict sees the recorded outcome. Existing suspension remains a separate lifecycle.
+
+### Session 2026-12-15
+
+- **When can customers order?** Approval enables discovery. An affirmative open state is required when an order is saved. Missing opening state means closed until the owner opens the store.
+- **What does an approved merchant see on the first visit?** The real store workspace with empty queues and zero sales until activity is recorded. Samples are confined to identified demonstrations.
+- **How does a customer recover from a closed store?** Keep the cart, explain that the store is closed and allow retry after reopening. Order submission confirms receipt only.
+- **Review decision.** Approved under delegated product review. These clarifications make the handoff between approval and first order testable under constitution 1.1.0. Payment processing, delivery logistics and settlement remain separate features.

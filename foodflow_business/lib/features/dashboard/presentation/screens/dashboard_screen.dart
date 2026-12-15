@@ -20,6 +20,8 @@ class DashboardScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const Center(child: FoodFlowLogo(size: 36)),
+        titleSpacing: 4,
         title: Obx(() {
           final business = businessController.currentBusiness.value;
           return Column(
@@ -27,6 +29,8 @@ class DashboardScreen extends StatelessWidget {
             children: [
               Text(
                 business?.name ?? 'My Kitchen',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.h3,
               ),
               Row(

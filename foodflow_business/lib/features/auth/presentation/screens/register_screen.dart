@@ -54,6 +54,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Center(child: FoodFlowLogo(size: 34)),
+          ),
+        ],
         title: const Text('Register Business'),
       ),
       body: SafeArea(

@@ -11,7 +11,9 @@ class BusinessRepository {
 
   Stream<BusinessModel?> watchBusiness(String businessId) {
     return _firestore.collection(FirebaseCollections.businesses).doc(businessId)
-        .snapshots().map((doc) => doc.exists ? BusinessModel.fromFirestore(doc) : null);
+        .snapshots(includeMetadataChanges: true)
+        .where((doc) => !doc.metadata.hasPendingWrites && !doc.metadata.isFromCache)
+        .map((doc) => doc.exists ? BusinessModel.fromFirestore(doc) : null);
   }
 
   Future<void> updateStoreStatus(String businessId, bool isOpen) async {

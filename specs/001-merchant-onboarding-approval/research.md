@@ -9,3 +9,9 @@
 | Read products for known active businesses. | Customer searches must prove parent-store approval. The existing global product query cannot establish it. This approach incurs extra reads as the active catalog grows. Measure catalog size before introducing a search index. |
 
 Sources: [Firebase custom claims](https://firebase.google.com/docs/auth/admin/custom-claims), [atomic operations](https://firebase.google.com/docs/firestore/manage-data/transactions), [query authorization](https://firebase.google.com/docs/firestore/security/rules-query).
+
+## Review on 2026-12-15
+
+- **Opening.** The original order rule checked approval alone. Recheck both approval and explicit opening when saving the order. A stale client can outlive a store closure. Re-read the cart in the same transaction so retries cannot consume it twice.
+- **Session changes.** Scope subscriptions to the authenticated user and approved store. Clear old values on identity changes. Keeping listeners alive can restore the previous account's data.
+- **Empty results.** Use actual empty lists and zero sales on first opening. Prefilled samples would falsely suggest a real customer order. Identify demonstration pages separately in the admin console.

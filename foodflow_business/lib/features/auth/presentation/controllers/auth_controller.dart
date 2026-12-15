@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:get/get.dart';
-import 'package:rxdart/rxdart.dart' show StartWithExtension, SwitchMapExtension;
+import 'package:rxdart/rxdart.dart' show StartWithExtension, SwitchMapExtension, OnErrorExtensions;
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../data/auth_repository.dart';
@@ -52,7 +52,13 @@ class AuthController extends GetxController {
     return session.stream.startWith(session.value)
         .map((s) => s.activeBusinessId).distinct().switchMap((id) {
       if (id == null) return Stream.value(empty);
-      return watch(id).startWith(empty);
+      return watch(id).startWith(empty).onErrorReturnWith((error, stack) {
+        // Clear records on a denied read and let the owner retry access.
+        if (currentBusinessId == id) {
+          _update(const MerchantSession(MerchantAccess.unavailable));
+        }
+        return empty;
+      });
     });
   }
 

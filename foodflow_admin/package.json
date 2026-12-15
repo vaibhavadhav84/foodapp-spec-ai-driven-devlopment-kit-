@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "icons": "node scripts/generate-brand-icons.mjs"
   },
   "dependencies": {
     "firebase": "^12.19.0",
@@ -19,6 +20,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "sharp": "^0.35.4",
     "typescript": "^5"
   }
 }

@@ -3,11 +3,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../domain/models/user_model.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_enums.dart';
-import '../../../core/mock/mock_data.dart';
 
 class AuthRepository {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  AuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _firestore;
 
   User? get currentFirebaseUser => _auth.currentUser;
   Stream<User?> get authStateChanges => _auth.authStateChanges();
@@ -17,21 +20,16 @@ class AuthRepository {
     required String email,
     required String password,
   }) async {
-    final cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail == 'demo@foodflow.com' || cleanEmail == 'customer@foodflow.com') {
-      return MockData.demoUser;
-    }
-
+    final credential = await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final uid = credential.user!.uid;
     try {
-      final credential = await _auth.signInWithEmailAndPassword(
-        email: email.trim(),
-        password: password,
-      );
-      final user = credential.user!;
-      return await _fetchUserModel(user.uid);
+      return await _fetchUserModel(uid);
     } catch (_) {
-      // Fallback to demo user if Firebase sign in is not set up
-      return MockData.demoUser;
+      if (_auth.currentUser?.uid == uid) await _auth.signOut();
+      rethrow;
     }
   }
 
@@ -87,7 +85,7 @@ class AuthRepository {
     final doc = await _firestore
         .collection(FirebaseCollections.users)
         .doc(uid)
-        .get();
+        .get(const GetOptions(source: Source.server));
 
     if (!doc.exists) {
       throw Exception('User profile not found');
@@ -119,10 +117,7 @@ class AuthRepository {
 
   /// Update FCM token
   Future<void> updateFcmToken(String uid, String token) async {
-    await _firestore
-        .collection(FirebaseCollections.users)
-        .doc(uid)
-        .update({
+    await _firestore.collection(FirebaseCollections.users).doc(uid).update({
       'fcmTokens': FieldValue.arrayUnion([token]),
       'updatedAt': Timestamp.fromDate(DateTime.now()),
     });

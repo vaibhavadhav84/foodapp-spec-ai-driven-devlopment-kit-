@@ -28,7 +28,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Future<void> _placeOrder() async {
     final uid = _auth.currentUser?.id;
     final cart = _cart.currentCart;
-    if (uid == null || cart == null) return;
+    if (_isPlacing || uid == null || cart == null) return;
 
     setState(() => _isPlacing = true);
     try {
@@ -39,13 +39,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         orderType: _orderType,
         paymentMethod: _paymentMethod,
       );
+      if (!mounted || _auth.currentUser?.id != uid) return;
       Get.offAllNamed(AppRoutes.orderConfirmation, arguments: order);
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        'Failed to place order. Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      if (!mounted || _auth.currentUser?.id != uid) return;
+      final message = switch (e) {
+        CheckoutFailure.storeUnavailable =>
+          'This store is not taking orders. Your cart is saved.',
+        CheckoutFailure.cartChanged =>
+          'Your cart has changed. Check your cart and order history.',
+        _ => 'Check your order history before trying again.',
+      };
+      Get.snackbar('Order unconfirmed', message,
+          snackPosition: SnackPosition.BOTTOM);
     } finally {
       if (mounted) setState(() => _isPlacing = false);
     }

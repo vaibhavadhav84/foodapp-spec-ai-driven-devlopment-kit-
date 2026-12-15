@@ -38,7 +38,7 @@ export default function DashboardOverview() {
         <div>
           <h1 className="page-title">Executive Platform Overview</h1>
           <p className="page-subtitle">
-            Real-time analytics across all partnered canteens, cafes, messes, and restaurants.
+            Review merchant applications and track approved stores.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
@@ -53,7 +53,7 @@ export default function DashboardOverview() {
       {/* Metrics Row */}
       <div className="metric-grid">
         <StatCard
-          label="Total Gross Volume (GMV)"
+          label="Sample gross volume"
           value={`₹${mockMetrics.totalGmv.toLocaleString()}`}
           icon={DollarSign}
           iconColor="#4F46E5"
@@ -61,7 +61,7 @@ export default function DashboardOverview() {
           trend={{ value: '14.8% this week', isPositive: true }}
         />
         <StatCard
-          label="Platform Revenue (Cut)"
+          label="Sample platform revenue"
           value={`₹${mockMetrics.platformEarnings.toLocaleString()}`}
           icon={TrendingUp}
           iconColor="#06B6D4"
@@ -77,9 +77,9 @@ export default function DashboardOverview() {
           iconBg="#ECFDF5"
         />
         <StatCard
-          label="Orders Today"
+          label="Sample orders today"
           value={mockMetrics.totalOrdersToday}
-          subtitle={`${mockMetrics.activeOrdersNow} active right now`}
+          subtitle={`${mockMetrics.activeOrdersNow} active in this example`}
           icon={Receipt}
           iconColor="#F59E0B"
           iconBg="#FFFBEB"
@@ -158,7 +158,7 @@ export default function DashboardOverview() {
 
         <div className="card">
           <div style={{ marginBottom: '16px' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Daily Order Volume</h3>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Sample daily order volume</h3>
             <p style={{ fontSize: '0.8rem', color: '#64748B' }}>Completed orders per day</p>
           </div>
           <OrderVolumeBarChart data={mockWeeklyRevenue} />
@@ -197,7 +197,7 @@ export default function DashboardOverview() {
                     </td>
                     <td style={{ fontWeight: 700 }}>{b.address || 'Unavailable'}</td>
                     <td>
-                      <StatusBadge status={b.status} />
+                      <StatusBadge status={b.status || 'Unavailable'} />
                     </td>
                   </tr>
                 ))}

@@ -13,3 +13,7 @@
 | Review.reviewedAt | Decision commit time. |
 | Review.commissionRate | Approval only. Number from 0 through 30 in steps of 0.5. |
 | Review.rejectionReason | Rejection only. Nonblank text. |
+
+## First order boundary
+
+Store.isOpen must be true at submission time. Treat absent or unknown opening state as closed. The customer must own the cart and the new order. The initial Order.orderStatus and Order.paymentStatus must both be pending. The cart deletion and order creation succeed together.

@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { deleteApp, initializeApp } from 'firebase/app';
+import { saveMerchantDecision } from '../src/lib/saveMerchantDecision.ts';
+import { connectFirestoreEmulator as connectWeb, getFirestore as webStore } from 'firebase/firestore';
 import {
-  collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore,
+  collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, setLogLevel,
   query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore/lite';
 
+// Denied reads and writes are expected assertions in this suite.
+setLogLevel('silent');
 const projectId = 'demo-foodflow-review';
 const port = Number(process.env.FOODFLOW_EMULATOR_PORT ?? 18785);
 const prefix = randomUUID();
@@ -18,7 +22,9 @@ function session(label, admin = false) {
   clients.push(app);
   const db = getFirestore(app);
   connectFirestoreEmulator(db, '127.0.0.1', port, { mockUserToken: { sub: uid, admin } });
-  return { uid, db };
+  const web = webStore(app);
+  connectWeb(web, '127.0.0.1', port, { mockUserToken: { sub: uid, admin } });
+  return { uid, db, web };
 }
 
 async function apply(owner) {
@@ -91,34 +97,112 @@ test('merchant applications, review decisions and customer visibility', async t 
     await legacyRecord('products/' + productId, { businessId: merchant.uid, isAvailable: true });
     await denied(getDoc(store(customer, merchant.uid)));
     await denied(getDoc(doc(other.db, 'users', merchant.uid)));
+    await denied(updateDoc(doc(merchant.db, 'users', merchant.uid), { role: 'admin' }));
+    await denied(updateDoc(store(merchant, merchant.uid), { isOpen: true }));
+    await denied(updateDoc(store(reviewer, merchant.uid), { status: 'active' }));
+    await denied(setDoc(doc(merchant.db, 'products', prefix + '-early'), {
+      businessId: merchant.uid, isAvailable: true,
+    }));
+    const visible = await getDocs(query(collection(customer.db, 'businesses'), where('status', '==', 'active')));
+    assert.ok(!visible.docs.some(entry => entry.id === merchant.uid));
     await denied(getDoc(product(customer)));
     await denied(queryProducts(customer));
     await denied(setDoc(doc(customer.db, 'orders', prefix + '-pending-store'), {
-      userId: customer.uid, businessId: merchant.uid, orderStatus: 'pending',
+      userId: customer.uid, businessId: merchant.uid, orderStatus: 'pending', paymentStatus: 'pending',
     }));
   });
 
   await t.test('approval is atomic and the first decision survives concurrent reviews', async () => {
-    const results = await Promise.all([
-      decision(reviewer, merchant.uid, 'active', { commissionRate: 5 }),
-      decision(colleague, merchant.uid, 'active', { commissionRate: 7.5 }),
+    const outcomes = await Promise.all([
+      saveMerchantDecision(reviewer.web, reviewer.uid, merchant.uid, { status: 'active', commissionRate: 5 }),
+      saveMerchantDecision(colleague.web, colleague.uid, merchant.uid, { status: 'active', commissionRate: 7.5 }),
     ]);
-    assert.equal(results.filter(Boolean).length, 1);
-    const winner = results[0] ? reviewer : colleague;
+    assert.deepEqual([...outcomes].sort(), ['already-decided', 'saved']);
+    const winner = outcomes[0] === 'saved' ? reviewer : colleague;
+    const loser = winner === reviewer ? colleague : reviewer;
     const saved = (await getDoc(review(merchant, merchant.uid))).data();
     assert.equal(saved.reviewedBy, winner.uid);
-    assert.equal(saved.commissionRate, results[0] ? 5 : 7.5);
+    assert.equal(saved.commissionRate, winner === reviewer ? 5 : 7.5);
+    assert.deepEqual((await getDoc(review(loser, merchant.uid))).data(), saved);
+    await denied(updateDoc(review(winner, merchant.uid), { commissionRate: 7 }));
     assert.ok(saved.reviewedAt.toMillis() > 0);
     assert.equal((await getDoc(store(customer, merchant.uid))).data().isOpen, false);
     assert.ok((await queryProducts(customer)).docs.some(d => d.id === productId));
     await denied(getDoc(review(customer, merchant.uid)));
     assert.equal(await decision(colleague, merchant.uid, 'rejected', { rejectionReason: 'Closed' }), false);
+  });
+
+  await t.test('closed checkout preserves the cart and opening permits one unpaid order', async () => {
+    const cart = doc(customer.db, 'carts', customer.uid);
+    const orderId = prefix + '-approved-store';
+    const order = doc(customer.db, 'orders', orderId);
+    const items = [{ productId, quantity: 1 }];
+    await setDoc(cart, { businessId: merchant.uid, items });
+    function submit(paymentStatus) {
+      const batch = writeBatch(customer.db);
+      batch.set(order, {
+        userId: customer.uid, businessId: merchant.uid, items,
+        orderStatus: 'pending', paymentStatus, createdAt: serverTimestamp(),
+      });
+      batch.delete(cart);
+      return batch.commit();
+    }
+    await denied(submit('pending'));
+    assert.deepEqual((await getDoc(cart)).data().items, items);
+    await denied(updateDoc(store(reviewer, merchant.uid), { isOpen: true }));
     await updateDoc(store(merchant, merchant.uid), { isOpen: true });
-    const batch = writeBatch(customer.db);
-    batch.set(doc(customer.db, 'orders', prefix + '-approved-store'), {
-      userId: customer.uid, businessId: merchant.uid, orderStatus: 'pending', paymentStatus: 'pending',
+    await denied(setDoc(order, {
+      userId: customer.uid, businessId: merchant.uid, items,
+      orderStatus: 'pending', paymentStatus: 'pending',
+    }));
+    await denied(submit('paid'));
+    await submit('pending');
+    assert.equal((await getDoc(cart)).exists(), false);
+    const replay = writeBatch(customer.db);
+    replay.set(doc(customer.db, 'orders', prefix + '-retry'), {
+      userId: customer.uid, businessId: merchant.uid, items,
+      orderStatus: 'pending', paymentStatus: 'pending',
     });
-    await batch.commit();
+    replay.delete(cart);
+    await denied(replay.commit());
+    const queue = await getDocs(query(collection(merchant.db, 'orders'), where('businessId', '==', merchant.uid)));
+    assert.deepEqual(queue.docs.map(record => record.id), [orderId]);
+    assert.equal(queue.docs[0].data().orderStatus, 'pending');
+    assert.equal((await getDoc(order)).data().paymentStatus, 'pending');
+    await denied(getDoc(doc(other.db, 'orders', orderId)));
+  });
+
+  await t.test('suspension revokes access without changing the original review', async () => {
+    const original = (await getDoc(review(reviewer, merchant.uid))).data();
+    await updateDoc(store(reviewer, merchant.uid), { status: 'suspended', isOpen: false });
+    await denied(getDoc(product(customer)));
+    await denied(getDoc(store(customer, merchant.uid)));
+    await denied(updateDoc(store(merchant, merchant.uid), { isOpen: true }));
+    await denied(getDoc(doc(merchant.db, 'orders', prefix + '-approved-store')));
+    assert.deepEqual((await getDoc(review(reviewer, merchant.uid))).data(), original);
+    await denied(updateDoc(store(reviewer, merchant.uid), { status: 'active', isOpen: true }));
+    await updateDoc(store(reviewer, merchant.uid), { status: 'active' });
+    assert.equal((await getDoc(store(merchant, merchant.uid))).data().isOpen, false);
+    await updateDoc(store(merchant, merchant.uid), { isOpen: true });
+  });
+
+  await t.test('opposing decisions on the same application produce a single outcome', async () => {
+    const applicant = session('conflict');
+    await apply(applicant);
+    const results = await Promise.all([
+      saveMerchantDecision(reviewer.web, reviewer.uid, applicant.uid, { status: 'active', commissionRate: 0 }),
+      saveMerchantDecision(colleague.web, colleague.uid, applicant.uid, {
+        status: 'rejected', rejectionReason: 'Incomplete contact details',
+      }),
+    ]);
+    assert.deepEqual([...results].sort(), ['already-decided', 'saved']);
+    const saved = (await getDoc(review(applicant, applicant.uid))).data();
+    const approved = results[0] === 'saved';
+    assert.equal(saved.status, approved ? 'active' : 'rejected');
+    assert.equal(saved.reviewedBy, approved ? reviewer.uid : colleague.uid);
+    assert.equal((await getDoc(store(applicant, applicant.uid))).data().status, saved.status);
+    assert.deepEqual((await getDoc(review(reviewer, applicant.uid))).data(), saved);
+    assert.deepEqual((await getDoc(review(colleague, applicant.uid))).data(), saved);
   });
 
   await t.test('invalid terms leave an application pending and the owner can read a final rejection', async () => {
@@ -127,9 +211,13 @@ test('merchant applications, review decisions and customer visibility', async t 
     await denied(decision(reviewer, other.uid, 'rejected', { rejectionReason: '   ' }));
     await denied(decision(other, other.uid, 'active', { commissionRate: 5 }));
     assert.equal((await getDoc(store(other, other.uid))).data().status, 'pending');
-    assert.equal(await decision(reviewer, other.uid, 'rejected', { rejectionReason: 'Address confirmation needed' }), true);
+    assert.equal(await saveMerchantDecision(reviewer.web, reviewer.uid, other.uid, {
+      status: 'rejected', rejectionReason: '  Address confirmation needed  ',
+    }), 'saved');
     assert.equal((await getDoc(review(other, other.uid))).data().rejectionReason, 'Address confirmation needed');
     await denied(getDoc(store(customer, other.uid)));
+    await legacyRecord('products/' + prefix + '-rejected', { businessId: other.uid, isAvailable: true });
+    await denied(getDoc(doc(customer.db, 'products', prefix + '-rejected')));
     await denied(getDoc(review(customer, other.uid)));
   });
 
@@ -138,6 +226,16 @@ test('merchant applications, review decisions and customer visibility', async t 
     await legacyRecord('businesses/' + id, { status: 'pending', name: 'Old listing', isOpen: false });
     assert.equal(await decision(reviewer, id, 'active', { commissionRate: 0 }), true);
     assert.equal((await getDoc(store(customer, id))).data().status, 'active');
+    const oldStore = prefix + '-old';
+    await legacyRecord('businesses/' + oldStore, { status: 'active', ownerId: other.uid });
+    const oldCart = doc(customer.db, 'carts', customer.uid);
+    await setDoc(oldCart, { businessId: oldStore, items: [{ productId }] });
+    const checkout = writeBatch(customer.db);
+    checkout.set(doc(customer.db, 'orders', prefix + '-missing-opening'), {
+      userId: customer.uid, businessId: oldStore, orderStatus: 'pending', paymentStatus: 'pending',
+    });
+    checkout.delete(oldCart);
+    await denied(checkout.commit());
     const suspended = prefix + '-suspended';
     await legacyRecord('businesses/' + suspended, { status: 'suspended', ownerId: merchant.uid });
     assert.equal((await getDoc(store(merchant, suspended))).data().status, 'suspended');

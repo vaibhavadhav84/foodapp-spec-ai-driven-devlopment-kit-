@@ -52,17 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // Header
               Row(
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Center(
-                      child: Text('🍽️', style: TextStyle(fontSize: 24)),
-                    ),
-                  ),
+                  const FoodFlowLogo(size: 48),
                   const SizedBox(width: 12),
                   Text(
                     'FoodFlow',
@@ -191,60 +181,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: _submit,
                           isLoading: _auth.isLoading.value,
                         )),
-
-                    const SizedBox(height: 12),
-
-                    // Quick Demo Login Button
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        _emailController.text = 'demo@foodflow.com';
-                        _passwordController.text = 'password123';
-                        _auth.signIn(
-                          email: 'demo@foodflow.com',
-                          password: 'password123',
-                        );
-                      },
-                      icon: const Icon(Icons.flash_on, color: AppColors.primary),
-                      label: Text(
-                        '⚡ Quick Demo Login (1-Tap)',
-                        style: AppTextStyles.labelLarge.copyWith(color: AppColors.primary),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 50),
-                        side: const BorderSide(color: AppColors.primary, width: 1.5),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // Demo Credentials Info Box
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.key_outlined, size: 16, color: AppColors.primary),
-                              const SizedBox(width: 6),
-                              Text('Demo Credentials', style: AppTextStyles.labelMedium),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text('Email: demo@foodflow.com', style: AppTextStyles.bodySmall),
-                          Text('Password: password123', style: AppTextStyles.bodySmall),
-                        ],
-                      ),
-                    ),
 
                     const SizedBox(height: 20),
 

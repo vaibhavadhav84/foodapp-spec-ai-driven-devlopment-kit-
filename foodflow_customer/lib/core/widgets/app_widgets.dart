@@ -2,6 +2,25 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
+class FoodFlowLogo extends StatelessWidget {
+  const FoodFlowLogo({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.24),
+      child: Image.asset(
+        'assets/images/foodflow.png',
+        width: size,
+        height: size,
+        excludeFromSemantics: true,
+      ),
+    );
+  }
+}
+
 /// Primary action button — full-width with loading state
 class AppButton extends StatelessWidget {
   const AppButton({

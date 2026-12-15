@@ -85,7 +85,7 @@ class BusinessModel {
       address: BusinessAddress.fromMap(
           data['address'] as Map<String, dynamic>? ?? {}),
       phone: data['phone'] as String? ?? '',
-      status: BusinessStatus.fromValue(data['status'] as String? ?? 'active'),
+      status: BusinessStatus.fromValue(data['status'] as String? ?? 'pending'),
       isOpen: data['isOpen'] as bool? ?? false,
       openingTime: data['openingTime'] as String? ?? '09:00',
       closingTime: data['closingTime'] as String? ?? '21:00',

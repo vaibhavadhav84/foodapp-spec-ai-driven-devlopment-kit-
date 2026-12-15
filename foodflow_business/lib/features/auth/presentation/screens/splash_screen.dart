@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/models/merchant_session.dart';
 import '../controllers/auth_controller.dart';
 import 'login_screen.dart';
@@ -20,7 +21,19 @@ class MerchantGate extends StatelessWidget {
       final session = auth.session.value;
       switch (session.access) {
         case MerchantAccess.loading:
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            backgroundColor: Colors.white,
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FoodFlowLogo(size: 96),
+                  SizedBox(height: 24),
+                  CircularProgressIndicator(semanticsLabel: 'Loading FoodFlow Business'),
+                ],
+              ),
+            ),
+          );
         case MerchantAccess.signedOut:
           return register ? const RegisterScreen() : const LoginScreen();
         case MerchantAccess.incomplete:
@@ -36,7 +49,11 @@ class MerchantGate extends StatelessWidget {
             _ => ('Unable to confirm store status', 'Check your connection and try again.'),
           };
           return Scaffold(
-            appBar: AppBar(title: const Text('Merchant application')),
+            appBar: AppBar(
+              leading: const Center(child: FoodFlowLogo(size: 36)),
+              titleSpacing: 4,
+              title: const Text('Merchant application'),
+            ),
             body: SafeArea(child: ListView(padding: const EdgeInsets.all(24), children: [
               Text(title, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 12), Text(message),

@@ -6,7 +6,7 @@
 ## Content quality
 
 - [x] The spec uses product language and avoids implementation details.
-- [x] Both stories describe a user outcome and its business value.
+- [x] All three stories describe a user outcome and its business value.
 - [x] A nontechnical reviewer can follow the submission and decision paths.
 - [x] Scenarios, requirements, entities, measurable outcomes and assumptions are present.
 
@@ -23,11 +23,11 @@
 
 ## Feature readiness
 
-- [x] The story scenarios, edge cases and success criteria cover FR-001 through FR-007.
+- [x] The story scenarios, edge cases and success criteria cover FR-001 through FR-009.
 - [x] The merchant, admin and customer perspectives are represented.
-- [x] SC-001 through SC-005 can each be verified with observed outcomes.
+- [x] SC-001 through SC-007 can each be verified with observed outcomes.
 - [x] Product reviewers can evaluate each outcome independently of a technical design.
 
 ## Notes
 
-These checks cover the draft's completeness. Product approval and implementation verification are separate steps.
+Reviewed on 2026-12-15 against the clarified opening, session and demo policies. Product approval and implementation verification are separate steps.

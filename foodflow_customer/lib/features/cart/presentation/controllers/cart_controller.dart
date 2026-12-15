@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:rxdart/rxdart.dart' show SwitchMapExtension, StartWithExtension;
 import '../../domain/models/cart_model.dart';
 import '../../../../core/services/order_repository.dart';
 
@@ -8,7 +10,11 @@ import '../../../../features/product/domain/models/product_model.dart';
 import '../../../../core/routes/app_routes.dart';
 
 class CartController extends GetxController {
-  final OrderRepository _repo = OrderRepository();
+  CartController({OrderRepository? repository})
+    : _repo = repository ?? OrderRepository();
+
+  final OrderRepository _repo;
+  late final StreamSubscription<CartModel?> _cartSubscription;
 
   final Rx<CartModel?> cart = Rx<CartModel?>(null);
   final RxBool isLoading = false.obs;
@@ -19,20 +25,38 @@ class CartController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    ever(_auth.user, (_) => _bindCart());
-    _bindCart();
+    _cartSubscription = _auth.user.stream
+        .startWith(_auth.currentUser)
+        .map((user) => user?.id)
+        .distinct()
+        .switchMap(
+          (uid) => uid == null
+              ? Stream<CartModel?>.value(null)
+              : _repo.watchCart(uid).startWith(null),
+        )
+        .listen(
+          (value) {
+            cart.value = value;
+            errorMessage.value = '';
+          },
+          onError: (Object _) {
+            cart.value = null;
+            errorMessage.value = 'Unable to load your cart.';
+          },
+        );
   }
 
-  void _bindCart() {
-    final uid = _auth.currentUser?.id;
-    if (uid == null) return;
-    _repo.watchCart(uid).listen((c) => cart.value = c);
+  @override
+  void onClose() {
+    _cartSubscription.cancel();
+    super.onClose();
   }
 
-  CartModel? get currentCart => cart.value;
-  bool get isEmpty => cart.value?.isEmpty ?? true;
-  int get itemCount => cart.value?.itemCount ?? 0;
-  double get subtotal => cart.value?.subtotal ?? 0;
+  CartModel? get currentCart =>
+      cart.value?.userId == _auth.currentUser?.id ? cart.value : null;
+  bool get isEmpty => currentCart?.isEmpty ?? true;
+  int get itemCount => currentCart?.itemCount ?? 0;
+  double get subtotal => currentCart?.subtotal ?? 0;
 
   /// Add item to cart — clears cart if different business
   Future<void> addItem({

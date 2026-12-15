@@ -95,7 +95,7 @@ export default function UsersDirectoryPage() {
         <div>
           <h1 className="page-title">User & Role Directory</h1>
           <p className="page-subtitle">
-            Manage customer accounts, registered food business owners, and administrative privileges.
+            Sample accounts. Changes apply only to this preview and reset on reload.
           </p>
         </div>
       </div>

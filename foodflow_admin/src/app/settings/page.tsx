@@ -31,11 +31,11 @@ export default function SettingsPage() {
         <div>
           <h1 className="page-title">Platform Configuration</h1>
           <p className="page-subtitle">
-            Configure system-wide parameters, default commission rates, taxes, and system policies.
+            Preview settings locally. Changes reset on reload.
           </p>
         </div>
         <button className="btn btn-primary" onClick={handleSave}>
-          <Save size={16} /> Save Configuration
+          <Save size={16} /> Preview changes
         </button>
       </div>
 
@@ -51,7 +51,7 @@ export default function SettingsPage() {
             fontWeight: 600,
           }}
         >
-          ✓ System settings updated and broadcasted successfully!
+          Preview updated for this page only.
         </div>
       )}
 
@@ -93,7 +93,7 @@ export default function SettingsPage() {
                 onChange={(e) => setDefaultCommission(parseFloat(e.target.value) || 0)}
               />
               <span style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '4px', display: 'block' }}>
-                Applied automatically to newly onboarded food businesses unless customized.
+                The live reviewer selects a commission when approving each store.
               </span>
             </div>
 

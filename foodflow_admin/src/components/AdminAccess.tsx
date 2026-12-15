@@ -1,5 +1,6 @@
 'use client';
 
+import { FoodFlowLogo } from './FoodFlowLogo';
 import { onIdTokenChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { auth } from '@/lib/firebase';
@@ -52,7 +53,7 @@ export function AdminAccess({ children }: { children: ReactNode }) {
   return (
     <main className="access-screen">
       <section className="card access-panel">
-        <h1>FoodFlow admin</h1>
+        <h1><FoodFlowLogo size={44} /> FoodFlow Admin</h1>
         {access === 'loading' && <p role="status">Checking your access…</p>}
         {access === 'signed-out' && (
           <form className="review-form" onSubmit={login}>

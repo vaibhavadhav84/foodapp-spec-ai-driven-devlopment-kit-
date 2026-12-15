@@ -36,6 +36,9 @@ class CartScreen extends StatelessWidget {
         ],
       ),
       body: Obx(() {
+        if (cart.errorMessage.isNotEmpty) {
+          return Center(child: Text(cart.errorMessage.value));
+        }
         if (cart.isEmpty) {
           return EmptyState(
             icon: Icons.shopping_bag_outlined,

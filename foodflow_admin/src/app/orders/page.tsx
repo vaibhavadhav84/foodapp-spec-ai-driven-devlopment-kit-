@@ -40,7 +40,7 @@ export default function OrdersFeedPage() {
         <div>
           <h1 className="page-title">Global Orders Feed</h1>
           <p className="page-subtitle">
-            Monitor real-time food orders across all active kitchens and campuses.
+            Inspect sample orders and order details across example stores.
           </p>
         </div>
       </div>
@@ -165,7 +165,7 @@ export default function OrdersFeedPage() {
           <div className="modal-content">
             <div className="modal-header">
               <div>
-                <div className="modal-title">Order #{selectedOrder.orderNumber}</div>
+                <div className="modal-title">Sample order #{selectedOrder.orderNumber}</div>
                 <p style={{ fontSize: '0.8rem', color: '#64748B' }}>
                   Placed at {selectedOrder.businessName}
                 </p>

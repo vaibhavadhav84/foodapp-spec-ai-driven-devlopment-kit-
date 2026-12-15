@@ -36,6 +36,7 @@ class OrderHistoryScreen extends StatelessWidget {
         }
 
         return StreamBuilder<List<OrderModel>>(
+          key: ValueKey(uid),
           stream: OrderRepository().watchUserOrders(uid),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -44,6 +45,9 @@ class OrderHistoryScreen extends StatelessWidget {
               );
             }
 
+            if (snapshot.hasError) {
+              return const Center(child: Text('Unable to load your orders.'));
+            }
             final orders = snapshot.data ?? [];
 
             if (orders.isEmpty) {

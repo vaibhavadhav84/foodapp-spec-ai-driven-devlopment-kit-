@@ -16,4 +16,18 @@ Use the existing Flutter, Next.js and Firebase clients. The shared authorization
 
 ## Constitution check and design review
 
-Reviewed against constitution 1.0.0. Private decisions, trusted reviews, server-acknowledged changes, preserved legacy IDs and a cross-client acceptance path meet its four principles. Plan approved under delegated review. Risks to validate are client cache behavior, simultaneous decisions and the number of store-specific catalog reads.
+Reviewed and approved under delegated authority on 2026-12-15 against constitution 1.1.0.
+The earlier review covered the first four principles. This revision addresses empty states,
+session changes and the difference between approval and opening.
+
+| Principle | Design and evidence required |
+|---|---|
+| I. Authorized actors | Enforce owner and reviewer access in rules. Revoke stale app subscriptions and test private reads. |
+| II. Durable outcomes | Use transactions for applications, review decisions and the first checkout. Check failure, duplicate attempts and concurrent decisions. |
+| III. Shared contracts | Use the existing store ID for older records. Verify review and discovery using the same ID. Require an open store when creating an order. |
+| IV. Complete journey | Run the emulator and Flutter checks, build the portal and record any outstanding device checks in the validation guide. |
+| V. Demo isolation | Remove automatic demo sign-in and operational sample fallbacks. Identify any sample-only admin content and keep it isolated from live writes. |
+
+Changes remain within onboarding through first order submission. The selected design uses existing
+Firebase Auth and Firestore infrastructure. Store-scoped catalog reads scale with the number of
+active businesses and require measurement before broad rollout.

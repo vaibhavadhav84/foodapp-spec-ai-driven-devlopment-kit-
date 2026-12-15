@@ -33,7 +33,7 @@ class AuthRepository {
         return Stream.value(const MerchantSession(MerchantAccess.incomplete));
       }
       final role = doc.data()?['role'];
-      if (role != UserRole.businessOwner.value && role != UserRole.businessStaff.value) {
+      if (role != UserRole.businessOwner.value) {
         return Stream.value(const MerchantSession(MerchantAccess.unauthorized));
       }
       final profile = UserModel.fromFirestore(doc);
@@ -42,12 +42,15 @@ class AuthRepository {
         return Stream.value(const MerchantSession(MerchantAccess.unavailable));
       }
       return _firestore.collection(FirebaseCollections.businesses).doc(storeId)
-          .snapshots(includeMetadataChanges: true).asyncMap((store) async {
-        if (store.metadata.isFromCache || store.metadata.hasPendingWrites || !store.exists) {
+          .snapshots(includeMetadataChanges: true)
+          // A local change to opening hours must not invalidate a confirmed session.
+          .where((store) => !store.metadata.hasPendingWrites)
+          .asyncMap((store) async {
+        if (store.metadata.isFromCache || !store.exists) {
           return const MerchantSession(MerchantAccess.unavailable);
         }
         final data = store.data()!;
-        if (role == UserRole.businessOwner.value && data['ownerId'] != uid) {
+        if (data['ownerId'] != uid) {
           return const MerchantSession(MerchantAccess.unauthorized);
         }
         switch (data['status']) {
