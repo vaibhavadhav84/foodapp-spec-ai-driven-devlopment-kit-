@@ -1,0 +1,199 @@
+{
+  "type": "object",
+  "required": [
+    "environment",
+    "projectId",
+    "projectNumber",
+    "authDomain",
+    "database",
+    "emulators",
+    "revision",
+    "rulesRevision",
+    "indexRevision",
+    "apps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "environment": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!.*REPLACE)\\S+$",
+      "enum": [
+        "development",
+        "test",
+        "production",
+        "local"
+      ]
+    },
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!.*REPLACE)\\S+$"
+    },
+    "projectNumber": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9]+$"
+    },
+    "authDomain": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!.*REPLACE)\\S+$"
+    },
+    "database": {
+      "const": "(default)"
+    },
+    "emulators": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!.*REPLACE)\\S+$"
+    },
+    "rulesRevision": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!.*REPLACE)\\S+$"
+    },
+    "indexRevision": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!.*REPLACE)\\S+$"
+    },
+    "apps": {
+      "type": "object",
+      "required": [
+        "customer-android",
+        "customer-ios",
+        "business-android",
+        "business-ios",
+        "admin-web"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "customer-android": {
+          "type": "object",
+          "required": [
+            "identity",
+            "appId",
+            "apiKey"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "identity": {
+              "const": "com.foodflow.foodflow_customer"
+            },
+            "appId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^1:[0-9]+:android:[a-zA-Z0-9]+$"
+            },
+            "apiKey": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!.*REPLACE)\\S+$"
+            }
+          }
+        },
+        "customer-ios": {
+          "type": "object",
+          "required": [
+            "identity",
+            "appId",
+            "apiKey"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "identity": {
+              "const": "com.foodflow.foodflowCustomer"
+            },
+            "appId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^1:[0-9]+:ios:[a-zA-Z0-9]+$"
+            },
+            "apiKey": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!.*REPLACE)\\S+$"
+            }
+          }
+        },
+        "business-android": {
+          "type": "object",
+          "required": [
+            "identity",
+            "appId",
+            "apiKey"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "identity": {
+              "const": "com.foodflow.foodflow_business"
+            },
+            "appId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^1:[0-9]+:android:[a-zA-Z0-9]+$"
+            },
+            "apiKey": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!.*REPLACE)\\S+$"
+            }
+          }
+        },
+        "business-ios": {
+          "type": "object",
+          "required": [
+            "identity",
+            "appId",
+            "apiKey"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "identity": {
+              "const": "com.foodflow.foodflowBusiness"
+            },
+            "appId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^1:[0-9]+:ios:[a-zA-Z0-9]+$"
+            },
+            "apiKey": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!.*REPLACE)\\S+$"
+            }
+          }
+        },
+        "admin-web": {
+          "type": "object",
+          "required": [
+            "identity",
+            "appId",
+            "apiKey"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "identity": {
+              "type": "string",
+              "pattern": "^https?://[^/]+$"
+            },
+            "appId": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^1:[0-9]+:web:[a-zA-Z0-9]+$"
+            },
+            "apiKey": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!.*REPLACE)\\S+$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

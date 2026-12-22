@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'app/food_flow_business_app.dart';
 
 import 'firebase_options.dart';
@@ -22,14 +21,5 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Initialize Firebase
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-  } catch (e) {
-    debugPrint('Firebase init notice: $e');
-  }
-
-  runApp(const FoodFlowBusinessApp());
+  runApp(await startup(() => const FoodFlowBusinessApp()));
 }

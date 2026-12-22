@@ -1,82 +1,75 @@
-// File generated for Firebase configuration.
-// ignore_for_file: type=lint
-import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
-import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'dart:convert';
+import 'dart:io';
 
-/// Default [FirebaseOptions] for use with your Firebase apps.
-///
-/// Example:
-/// ```dart
-/// import 'firebase_options.dart';
-/// // ...
-/// await Firebase.initializeApp(
-///   options: DefaultFirebaseOptions.currentPlatform,
-/// );
-/// ```
-class DefaultFirebaseOptions {
-  static FirebaseOptions get currentPlatform {
-    if (kIsWeb) {
-      return web;
-    }
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        return android;
-      case TargetPlatform.iOS:
-        return ios;
-      case TargetPlatform.macOS:
-        return macos;
-      case TargetPlatform.windows:
-        return windows;
-      case TargetPlatform.linux:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for linux - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
-      default:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions are not supported for this platform.',
-        );
-    }
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/widgets.dart';
+
+Future<void> _initialize() async {
+  const encoded = String.fromEnvironment('FOODFLOW_CONFIG');
+  final config = jsonDecode(encoded) as Map<String, dynamic>;
+  final platform = Platform.isAndroid
+      ? 'android'
+      : Platform.isIOS
+      ? 'ios'
+      : '';
+  final local = config['environment'] == 'local';
+  if (platform.isEmpty ||
+      ![
+        'local',
+        'test',
+        'development',
+        'production',
+      ].contains(config['environment']) ||
+      local != config['projectId'].toString().startsWith('demo-') ||
+      config['emulators'] != local ||
+      !config['appId'].toString().startsWith(
+        '1:${config["messagingSenderId"]}:$platform:',
+      )) {
+    throw StateError('Invalid Firebase destination');
   }
-
-  static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBGcPG6LSmOGGIbkKBln6_sX4ONGN-yYYY',
-    appId: '1:789345158481:android:220b26965e0a0af4af7f70',
-    messagingSenderId: '789345158481',
-    projectId: 'foodflow-customer',
-    storageBucket: 'foodflow-customer.firebasestorage.app',
+  final options = FirebaseOptions(
+    apiKey: config['apiKey'] as String,
+    appId: config['appId'] as String,
+    messagingSenderId: config['messagingSenderId'] as String,
+    projectId: config['projectId'] as String,
+    authDomain: config['authDomain'] as String,
+    iosBundleId: Platform.isIOS ? config['identity'] as String : null,
   );
+  final app = await Firebase.initializeApp(options: options);
+  if (app.options.appId != options.appId ||
+      app.options.projectId != options.projectId ||
+      app.options.apiKey != options.apiKey) {
+    throw StateError('Native registration mismatch');
+  }
+  if (local) {
+    await FirebaseAuth.instanceFor(app: app).useAuthEmulator('127.0.0.1', 9099);
+    FirebaseFirestore.instanceFor(
+      app: app,
+    ).useFirestoreEmulator('127.0.0.1', 8080);
+  }
+}
 
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBGcPG6LSmOGGIbkKBln6_sX4ONGN-yYYY',
-    appId: '1:789345158481:android:220b26965e0a0af4af7f70',
-    messagingSenderId: '789345158481',
-    projectId: 'foodflow-customer',
-    storageBucket: 'foodflow-customer.firebasestorage.app',
-  );
-
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyBGcPG6LSmOGGIbkKBln6_sX4ONGN-yYYY',
-    appId: '1:789345158481:android:220b26965e0a0af4af7f70',
-    messagingSenderId: '789345158481',
-    projectId: 'foodflow-customer',
-    storageBucket: 'foodflow-customer.firebasestorage.app',
-  );
-
-  static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyBGcPG6LSmOGGIbkKBln6_sX4ONGN-yYYY',
-    appId: '1:789345158481:android:220b26965e0a0af4af7f70',
-    messagingSenderId: '789345158481',
-    projectId: 'foodflow-customer',
-    storageBucket: 'foodflow-customer.firebasestorage.app',
-  );
-
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyBGcPG6LSmOGGIbkKBln6_sX4ONGN-yYYY',
-    appId: '1:789345158481:android:220b26965e0a0af4af7f70',
-    messagingSenderId: '789345158481',
-    projectId: 'foodflow-customer',
-    storageBucket: 'foodflow-customer.firebasestorage.app',
-  );
+Future<Widget> startup(
+  Widget Function() workspace, {
+  Future<void> Function() initialize = _initialize,
+}) async {
+  try {
+    await initialize();
+  } catch (_) {
+    return const Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: Color(0xffffffff),
+        child: Center(
+          child: Text(
+            'Firebase startup blocked. Check the selected environment and network, then restart.',
+            style: TextStyle(color: Color(0xff202020), fontSize: 16),
+          ),
+        ),
+      ),
+    );
+  }
+  return workspace();
 }

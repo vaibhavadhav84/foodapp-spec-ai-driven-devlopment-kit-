@@ -1,0 +1,38 @@
+{
+  "environment": "test",
+  "projectId": "REPLACE",
+  "projectNumber": "REPLACE",
+  "authDomain": "REPLACE",
+  "database": "(default)",
+  "emulators": false,
+  "revision": "REPLACE",
+  "rulesRevision": "REPLACE",
+  "indexRevision": "REPLACE",
+  "apps": {
+    "customer-android": {
+      "identity": "com.foodflow.foodflow_customer",
+      "appId": "REPLACE",
+      "apiKey": "REPLACE"
+    },
+    "customer-ios": {
+      "identity": "com.foodflow.foodflowCustomer",
+      "appId": "REPLACE",
+      "apiKey": "REPLACE"
+    },
+    "business-android": {
+      "identity": "com.foodflow.foodflow_business",
+      "appId": "REPLACE",
+      "apiKey": "REPLACE"
+    },
+    "business-ios": {
+      "identity": "com.foodflow.foodflowBusiness",
+      "appId": "REPLACE",
+      "apiKey": "REPLACE"
+    },
+    "admin-web": {
+      "identity": "https://REPLACE.invalid",
+      "appId": "REPLACE",
+      "apiKey": "REPLACE"
+    }
+  }
+}

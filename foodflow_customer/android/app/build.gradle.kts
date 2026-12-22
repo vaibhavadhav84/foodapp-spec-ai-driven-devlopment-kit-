@@ -67,3 +67,10 @@ dependencies {
   // Add the dependencies for any other desired Firebase products
   // https://firebase.google.com/docs/android/setup#available-libraries
 }
+
+val verifyFirebaseDestination = tasks.register<Exec>("verifyFirebaseDestination") {
+    environment("DART_DEFINES", providers.gradleProperty("dart-defines").orNull ?: "")
+    commandLine("node", rootProject.file("../../scripts/verify-firebase.mjs"),
+        "native", "customer-android", android.defaultConfig.applicationId!!)
+}
+tasks.named("preBuild") { dependsOn(verifyFirebaseDestination) }

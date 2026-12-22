@@ -55,3 +55,10 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
+
+val verifyFirebaseDestination = tasks.register<Exec>("verifyFirebaseDestination") {
+    environment("DART_DEFINES", providers.gradleProperty("dart-defines").orNull ?: "")
+    commandLine("node", rootProject.file("../../scripts/verify-firebase.mjs"),
+        "native", "business-android", android.defaultConfig.applicationId!!)
+}
+tasks.named("preBuild") { dependsOn(verifyFirebaseDestination) }

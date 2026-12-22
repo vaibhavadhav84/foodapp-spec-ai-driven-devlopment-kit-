@@ -52,3 +52,15 @@ app.*.map.json
 **/android/app/debug/
 **/android/app/profile/
 **/android/app/release/
+
+# Local Firebase build inputs and release evidence
+/config/firebase/local/
+/.firebase/
+/release-evidence/
+google-services.json
+GoogleService-Info.plist
+*.log
+*.tmp
+.gradle/
+DerivedData/
+.vscode/
