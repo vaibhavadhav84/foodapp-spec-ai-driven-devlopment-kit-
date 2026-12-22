@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -39,7 +39,7 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 28,
-                      backgroundColor: Colors.white.withOpacity(0.2),
+                      backgroundColor: Colors.white.withValues(alpha: 0.2),
                       child: Text(
                         business?.name.isNotEmpty == true
                             ? business!.name[0].toUpperCase()
@@ -64,14 +64,14 @@ class SettingsScreen extends StatelessWidget {
                           Text(
                             '${business?.businessType.emoji} ${business?.businessType.label}',
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: Colors.white.withOpacity(0.9),
+                              color: Colors.white.withValues(alpha: 0.9),
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             user?.email ?? '',
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: Colors.white.withOpacity(0.7),
+                              color: Colors.white.withValues(alpha: 0.7),
                             ),
                           ),
                         ],
@@ -126,7 +126,7 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: 'Sound alerts for incoming orders',
                   trailing: Switch(
                     value: true,
-                    activeColor: AppColors.primary,
+                    activeThumbColor: AppColors.primary,
                     onChanged: (val) {},
                   ),
                   onTap: () {},
@@ -247,7 +247,7 @@ class _SettingsTile extends StatelessWidget {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: (iconColor ?? AppColors.primary).withOpacity(0.08),
+          color: (iconColor ?? AppColors.primary).withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, color: iconColor ?? AppColors.primary, size: 20),

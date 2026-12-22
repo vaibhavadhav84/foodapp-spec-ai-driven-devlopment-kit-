@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -60,7 +60,7 @@ class OrderDetailScreen extends StatelessWidget {
                   color: AppColors.orderCancelledLight,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColors.orderCancelled.withOpacity(0.3),
+                    color: AppColors.orderCancelled.withValues(alpha: 0.3),
                   ),
                 ),
                 child: Row(

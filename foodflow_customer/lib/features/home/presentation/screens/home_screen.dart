@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -194,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: _quickCategories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, i) {
                 final cat = _quickCategories[i];
                 final isSelected = _selectedCategoryIndex == i;
@@ -288,7 +288,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   itemCount: products.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  separatorBuilder: (_, _) => const SizedBox(width: 14),
                   itemBuilder: (context, i) =>
                       _FeaturedProductCard(product: products[i]),
                 );
@@ -306,8 +306,8 @@ class _HomeScreenState extends State<HomeScreen> {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       itemCount: 4,
-      separatorBuilder: (_, __) => const SizedBox(width: 14),
-      itemBuilder: (_, __) => const ShimmerBox(width: 160, height: 220),
+      separatorBuilder: (_, _) => const SizedBox(width: 14),
+      itemBuilder: (_, _) => const ShimmerBox(width: 160, height: 220),
     );
   }
 
@@ -400,9 +400,9 @@ class _FeaturedProductCard extends StatelessWidget {
                       width: 160,
                       height: 120,
                       fit: BoxFit.cover,
-                      placeholder: (_, __) =>
+                      placeholder: (_, _) =>
                           const ShimmerBox(width: 160, height: 120),
-                      errorWidget: (_, __, ___) => _PlaceholderImage(
+                      errorWidget: (_, _, _) => _PlaceholderImage(
                         emoji: '🍽️',
                         width: 160,
                         height: 120,
@@ -478,7 +478,7 @@ class _BusinessCard extends StatelessWidget {
                       width: 72,
                       height: 72,
                       fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => _BusinessLogoPlaceholder(
+                      errorWidget: (_, _, _) => _BusinessLogoPlaceholder(
                         type: business.businessType,
                       ),
                     )

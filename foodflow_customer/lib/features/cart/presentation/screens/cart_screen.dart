@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -132,7 +132,7 @@ class _CartItemCard extends StatelessWidget {
                     width: 64,
                     height: 64,
                     fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) => _ImgPlaceholder(),
+                    errorWidget: (_, _, _) => _ImgPlaceholder(),
                   )
                 : _ImgPlaceholder(),
           ),

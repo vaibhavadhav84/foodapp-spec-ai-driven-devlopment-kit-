@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -50,8 +50,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           'Your cart has changed. Check your cart and order history.',
         _ => 'Check your order history before trying again.',
       };
-      Get.snackbar('Order unconfirmed', message,
-          snackPosition: SnackPosition.BOTTOM);
+      Get.snackbar(
+        'Order unconfirmed',
+        message,
+        snackPosition: SnackPosition.BOTTOM,
+      );
     } finally {
       if (mounted) setState(() => _isPlacing = false);
     }
@@ -146,7 +149,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       children: OrderType.values.map((type) {
                         return RadioListTile<OrderType>(
                           value: type,
+                          // ignore: deprecated_member_use
                           groupValue: _orderType,
+                          // ignore: deprecated_member_use
                           onChanged: (v) => setState(() => _orderType = v!),
                           title: Text(
                             type.label,
@@ -169,7 +174,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       children: PaymentMethod.values.map((method) {
                         return RadioListTile<PaymentMethod>(
                           value: method,
+                          // ignore: deprecated_member_use
                           groupValue: _paymentMethod,
+                          // ignore: deprecated_member_use
                           onChanged: (v) => setState(() => _paymentMethod = v!),
                           title: Text(
                             method.label,

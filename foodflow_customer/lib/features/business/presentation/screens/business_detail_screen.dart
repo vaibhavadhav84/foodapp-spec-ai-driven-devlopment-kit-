@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -109,7 +109,7 @@ class _BusinessMenuState extends State<_BusinessMenu> {
                 ? CachedNetworkImage(
                     imageUrl: business.coverImage!,
                     fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) => Container(
+                    errorWidget: (_, _, _) => Container(
                       color: AppColors.primary.withValues(alpha: 0.1),
                       child: Center(
                         child: Text(
@@ -369,7 +369,7 @@ class _MenuProductCard extends StatelessWidget {
                         imageUrl: product.image!,
                         width: double.infinity,
                         fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => Container(
+                        errorWidget: (_, _, _) => Container(
                           color: AppColors.surfaceVariant,
                           child: const Center(
                             child: Text('🍽️',

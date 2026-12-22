@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -47,7 +47,7 @@ class AnalyticsScreen extends StatelessWidget {
                       subtitle: 'per order',
                       icon: Icons.receipt_outlined,
                       iconColor: Colors.teal,
-                      iconBgColor: Colors.teal.withOpacity(0.1),
+                      iconBgColor: Colors.teal.withValues(alpha: 0.1),
                     ),
                   ),
                 ],

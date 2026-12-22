@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -68,7 +68,7 @@ class DashboardScreen extends StatelessWidget {
               padding: const EdgeInsets.only(right: 16),
               child: Switch(
                 value: isOpen,
-                activeColor: AppColors.orderCompleted,
+                activeThumbColor: AppColors.orderCompleted,
                 onChanged: (val) {
                   businessController.toggleStoreStatus(val);
                 },
@@ -310,9 +310,9 @@ class _QuickActionButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
+          color: color.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.2)),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
         ),
         child: Column(
           children: [

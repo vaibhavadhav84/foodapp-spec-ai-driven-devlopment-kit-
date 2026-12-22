@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'app/food_flow_app.dart';
 import 'firebase_options.dart';
 

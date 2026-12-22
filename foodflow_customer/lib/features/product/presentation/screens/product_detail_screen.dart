@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -209,7 +209,7 @@ class _ProductFormState extends State<_ProductForm> {
             ? CachedNetworkImage(
                 imageUrl: product.image!,
                 fit: BoxFit.cover,
-                errorWidget: (_, __, ___) => Container(
+                errorWidget: (_, _, _) => Container(
                   color: AppColors.surfaceVariant,
                   child: const Center(
                     child: Text('🍽️', style: TextStyle(fontSize: 80)),

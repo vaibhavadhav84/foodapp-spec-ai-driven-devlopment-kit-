@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import '../../../../core/constants/app_enums.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -118,7 +118,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<ProductOptionType>(
-                    value: optionType,
+                    initialValue: optionType,
                     decoration: const InputDecoration(labelText: 'Type'),
                     items: const [
                       DropdownMenuItem(
@@ -324,7 +324,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                 subtitle: Text('Customers can order this dish immediately',
                     style: AppTextStyles.bodySmall),
                 value: _isAvailable,
-                activeColor: AppColors.orderCompleted,
+                activeThumbColor: AppColors.orderCompleted,
                 contentPadding: EdgeInsets.zero,
                 onChanged: (val) => setState(() => _isAvailable = val),
               ),
@@ -334,7 +334,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                 subtitle: Text('Showcase on top of the customer menu',
                     style: AppTextStyles.bodySmall),
                 value: _isFeatured,
-                activeColor: AppColors.primary,
+                activeThumbColor: AppColors.primary,
                 contentPadding: EdgeInsets.zero,
                 onChanged: (val) => setState(() => _isFeatured = val),
               ),

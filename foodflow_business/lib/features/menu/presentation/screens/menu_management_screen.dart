@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -240,7 +240,7 @@ class _BusinessProductCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -347,7 +347,7 @@ class _BusinessProductCard extends StatelessWidget {
                           scale: 0.8,
                           child: Switch(
                             value: product.isAvailable,
-                            activeColor: AppColors.orderCompleted,
+                            activeThumbColor: AppColors.orderCompleted,
                             onChanged: (_) => onToggleStock(),
                           ),
                         ),
