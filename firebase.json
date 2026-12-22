@@ -16,7 +16,7 @@
   },
   "hosting": {
     "target": "foodflow-admin-27",
-    "public": "foodflow_admin/build/web",
+    "public": "foodflow_admin/out",
     "ignore": [
       "firebase.json",
       "**/.*",

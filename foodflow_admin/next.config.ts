@@ -7,6 +7,8 @@ const verified = execFileSync(process.execPath, [
 ], { encoding: "utf8" }).trim();
 
 const nextConfig: NextConfig = {
+  output: "export",
+  trailingSlash: true,
   env: { NEXT_PUBLIC_FOODFLOW_CONFIG: verified },
 };
 

@@ -94,3 +94,20 @@ All four Mumbai composite indexes reached READY. After propagation all four oper
 In the approved Mumbai test project one customer, one merchant, one store and one product produced exactly one accepted ₹21 order with payment pending. Customer history, business history, active orders, seven-day analytics and the admin list returned the same order ID. Customer and merchant reads survived fresh sign-in. The temporary reviewer lost access after token renewal and was confirmed disabled with no admin claim.
 
 The Flutter checkout and acceptance repositories ran with in-memory adapters. A test harness exchanged their data with hosted Firestore through authenticated client sessions and used the Admin decision and mapping code. This does not establish device or browser UI behavior, ten-journey latency or production readiness. Do not repeat the hosted creation for this test.
+
+## Production static hosting build
+
+For Spark-plan Firebase Hosting deployment to target `foodflow-admin-27` on project `foodflow-customer`, `foodflow_admin/next.config.ts` uses `output: "export"` and `trailingSlash: true`, and root `firebase.json` serves `foodflow_admin/out`.
+
+1. Prepare `config/firebase/local/production.approved.json` and `config/firebase/local/production.build.json` with `environment: "production"`, `projectId: "foodflow-customer"`, `emulators: false`, and `apps.admin-web.identity: "https://foodflow-admin-27.web.app"`.
+2. Build the static export from `foodflow_admin`:
+   ```sh
+   FOODFLOW_ENV=production npm run build
+   ```
+3. Deploy only static hosting (no Cloud Functions or SSR billing required) from the repository root:
+   ```sh
+   firebase deploy --only hosting:foodflow-admin-27 --project foodflow-customer
+   ```
+
+Note: Static export omits server-only API routes (`/api/accounts` `DELETE` handler), which require a Node.js server runtime with Application Default Credentials per `foodflow_admin/ACCOUNT_MANAGEMENT.md`.
+
