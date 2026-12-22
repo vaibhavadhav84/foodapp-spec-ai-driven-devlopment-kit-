@@ -77,10 +77,16 @@ void main() {
     },
   );
 
+  test('a customer cannot resume registration as an owner', () async {
+    await db.collection('customers').doc('buyer').set({'role': 'customer'});
+    auth.accounts.add(_Owner('buyer'));
+    expect((await currentSession()).access, MerchantAccess.unauthorized);
+  });
+
   test('only the linked owner may manage an approved legacy store', () async {
     auth.accounts.add(_Owner('owner'));
     final store = db.collection('businesses').doc('legacy');
-    final profile = db.collection('users').doc('owner');
+    final profile = db.collection('businessOwners').doc('owner');
     await profile.set({'role': 'business_owner', 'businessId': store.id});
     await store.set({'ownerId': 'someone-else', 'status': 'active'});
     expect((await currentSession()).access, MerchantAccess.unauthorized);

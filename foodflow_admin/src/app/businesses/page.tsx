@@ -30,7 +30,7 @@ export default function BusinessesPage() {
         </select>
         <select aria-label="Application status" className="select-dropdown" value={status} onChange={e => setStatus(e.target.value)}>
           <option value="all">All statuses</option>
-          {['pending', 'active', 'rejected', 'suspended'].map(s => <option key={s} value={s}>{s}</option>)}
+          {['pending', 'active', 'rejected', 'suspended', 'closed'].map(s => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
       {loading && <p role="status">Loading stores…</p>}

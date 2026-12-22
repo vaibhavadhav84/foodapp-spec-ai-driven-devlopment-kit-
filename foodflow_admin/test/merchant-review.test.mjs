@@ -28,7 +28,7 @@ function session(label, admin = false) {
 }
 
 async function apply(owner) {
-  const profile = doc(owner.db, 'users', owner.uid);
+  const profile = doc(owner.db, 'businessOwners', owner.uid);
   const business = doc(owner.db, 'businesses', owner.uid);
   return runTransaction(owner.db, async tx => {
     const existing = await tx.get(profile);
@@ -91,13 +91,13 @@ test('merchant applications, review decisions and customer visibility', async t 
     assert.equal(await apply(merchant), merchant.uid);
     assert.equal(await apply(merchant), merchant.uid);
     assert.equal((await getDoc(store(merchant, merchant.uid))).data().status, 'pending');
-    assert.equal((await getDoc(doc(reviewer.db, 'users', merchant.uid))).data().name, 'Alex');
+    assert.equal((await getDoc(doc(reviewer.db, 'businessOwners', merchant.uid))).data().name, 'Alex');
     const pending = await getDocs(query(collection(reviewer.db, 'businesses'), where('status', '==', 'pending')));
     assert.equal(pending.docs.filter(d => d.id === merchant.uid).length, 1);
     await legacyRecord('products/' + productId, { businessId: merchant.uid, isAvailable: true });
     await denied(getDoc(store(customer, merchant.uid)));
-    await denied(getDoc(doc(other.db, 'users', merchant.uid)));
-    await denied(updateDoc(doc(merchant.db, 'users', merchant.uid), { role: 'admin' }));
+    await denied(getDoc(doc(other.db, 'businessOwners', merchant.uid)));
+    await denied(updateDoc(doc(merchant.db, 'businessOwners', merchant.uid), { role: 'admin' }));
     await denied(updateDoc(store(merchant, merchant.uid), { isOpen: true }));
     await denied(updateDoc(store(reviewer, merchant.uid), { status: 'active' }));
     await denied(setDoc(doc(merchant.db, 'products', prefix + '-early'), {
@@ -110,6 +110,37 @@ test('merchant applications, review decisions and customer visibility', async t 
     await denied(setDoc(doc(customer.db, 'orders', prefix + '-pending-store'), {
       userId: customer.uid, businessId: merchant.uid, orderStatus: 'pending', paymentStatus: 'pending',
     }));
+  });
+
+  await t.test('private profiles are exclusive and cannot grant another role', async () => {
+    const profile = doc(customer.db, 'customers', customer.uid);
+    await setDoc(profile, {role:'customer', name:'Buyer'});
+    await updateDoc(profile, {name:'New name'});
+    await denied(updateDoc(profile, {role:'business_owner'}));
+    await denied(setDoc(doc(customer.db, 'users', customer.uid), {role:'admin'}));
+    await denied(getDoc(doc(merchant.db, 'customers', customer.uid)));
+    await denied(getDoc(doc(customer.db, 'businessOwners', merchant.uid)));
+    await denied(setDoc(doc(merchant.db, 'customers', merchant.uid), {role:'customer'}));
+    await denied(setDoc(doc(merchant.db, 'carts', merchant.uid), {items:[]}));
+    await denied(apply(customer));
+    const dual = session('dual');
+    const batch = writeBatch(dual.db);
+    batch.set(doc(dual.db, 'customers', dual.uid), {role: 'customer'});
+    batch.set(doc(dual.db, 'businessOwners', dual.uid), {
+      role:'business_owner', businessId:dual.uid, name:'Test', phone:'555', email:'test@example.invalid',
+    });
+    batch.set(store(dual, dual.uid), {
+      ownerId:dual.uid, status:'pending', isOpen:false, name:'Test', businessType:'cafe',
+    });
+    await denied(batch.commit());
+    assert.equal((await getDoc(doc(dual.db,'customers',dual.uid))).exists(),false);
+    const legacy = session('unmigrated');
+    await legacyRecord('users/'+legacy.uid,{role:'business_owner'});
+    await denied(setDoc(doc(legacy.db,'customers',legacy.uid),{role:'customer'}));
+    await denied(setDoc(doc(other.db, 'customers', other.uid), {role:'customer',admin:true}));
+    await denied(setDoc(doc(other.db, 'businessOwners', other.uid), {role:'business_owner', businessId:other.uid}));
+    await denied(updateDoc(doc(merchant.db,'businessOwners',merchant.uid),{businessId:other.uid}));
+    await denied(getDoc(doc(reviewer.db,'users',merchant.uid)));
   });
 
   await t.test('approval is atomic and the first decision survives concurrent reviews', async () => {
@@ -170,10 +201,15 @@ test('merchant applications, review decisions and customer visibility', async t 
     assert.equal(queue.docs[0].data().orderStatus, 'pending');
     assert.equal((await getDoc(order)).data().paymentStatus, 'pending');
     await denied(getDoc(doc(other.db, 'orders', orderId)));
+    await denied(updateDoc(order, {orderStatus:'accepted'}));
+    await denied(updateDoc(doc(reviewer.db,'orders',orderId), {orderStatus:'accepted'}));
+    await denied(updateDoc(doc(merchant.db,'orders',orderId), {userId:merchant.uid}));
+    await updateDoc(doc(merchant.db,'orders',orderId), {orderStatus:'accepted'});
+    assert.equal((await getDoc(order)).data().orderStatus, 'accepted');
   });
 
   await t.test('only admins can list platform-wide directory and dashboard records', async () => {
-    for (const source of ['orders', 'users', 'products', 'businesses']) {
+    for (const source of ['orders', 'customers', 'businessOwners', 'products', 'businesses']) {
       const records = await getDocs(collection(reviewer.db, source));
       if (source === 'orders') assert.ok(records.docs.some(row => row.data().userId === customer.uid));
       for (const actor of [customer, merchant]) {
@@ -251,4 +287,60 @@ test('merchant applications, review decisions and customer visibility', async t 
     assert.equal((await getDoc(store(merchant, suspended))).data().status, 'suspended');
     await denied(getDoc(store(customer, suspended)));
   });
+});
+
+// Run explicitly with FOODFLOW_SINGLE_ORDER=1 and --test-name-pattern="one order across".
+test('one order across Customer, Business and Admin', {
+  skip: process.env.FOODFLOW_SINGLE_ORDER !== '1',
+}, async t => {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { readRow } = await import('../src/lib/live.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'foodflow-order-'));
+  const file = join(dir, 'order.json');
+  const apps = clients.length;
+  t.after(async () => {
+    rmSync(dir, {recursive: true, force: true});
+    await Promise.all(clients.slice(apps).map(app => deleteApp(app)));
+  });
+  const buyer = session('one-buyer');
+  const owner = session('one-owner');
+  const admin = session('one-reviewer', true);
+  function runMobile(role) {
+    execFileSync('flutter', ['test','--no-pub','-r','expanded','test/flows/one_order.dart'], {
+      cwd: new URL('../../foodflow_'+role+'/',import.meta.url), stdio:'inherit',
+      env:{...process.env,BUYER_ID:buyer.uid,STORE_ID:owner.uid,ORDER_FILE:file},
+    });
+    return JSON.parse(readFileSync(file,'utf8'));
+  }
+  const {id,data} = runMobile('customer');
+  await setDoc(doc(buyer.db,'customers',buyer.uid),{role:'customer'});
+  await apply(owner);
+  await saveMerchantDecision(admin.web,admin.uid,owner.uid,{status:'active',commissionRate:5});
+  await updateDoc(doc(owner.db,'businesses',owner.uid),{isOpen:true});
+  const cart = doc(buyer.db,'carts',buyer.uid);
+  await setDoc(cart,{businessId:owner.uid,items:data.items});
+  const ref = actor => doc(actor.db,'orders',id);
+  const batch = writeBatch(buyer.db);
+  batch.set(ref(buyer),{...data,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  batch.delete(cart);
+  await batch.commit();
+  const saved = (await getDoc(ref(owner))).data();
+  writeFileSync(file,JSON.stringify({id,data:{...saved,createdAt:saved.createdAt.toMillis(),updatedAt:saved.updatedAt.toMillis()}}));
+  const changes = runMobile('business');
+  assert.deepEqual(changes,{orderStatus:'accepted'});
+  await updateDoc(ref(owner),{...changes,updatedAt:serverTimestamp()});
+  const records = await getDocs(query(collection(admin.db,'orders'),where('userId','==',buyer.uid)));
+  assert.deepEqual(records.docs.map(row=>row.id),[id]);
+  const row = readRow('orders',id,records.docs[0].data());
+  assert.equal(row.group,'accepted');
+  assert.equal(row.number,data.orderNumber);
+  assert.equal(row.amount,Math.round(data.total*100));
+  assert.equal(row.store,owner.uid);
+  const receipt = (await getDoc(ref(buyer))).data();
+  assert.equal(receipt.orderStatus,'accepted');
+  assert.equal(receipt.paymentStatus,'pending');
+  console.log('One emulator order',row.number,'paisa',row.amount,'accepted, payment pending');
 });

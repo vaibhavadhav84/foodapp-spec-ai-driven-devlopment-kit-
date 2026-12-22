@@ -5,7 +5,7 @@ The first and last entities are operational records outside the client database.
 | Entity | Fields and relationships | Invariants and transitions |
 |---|---|---|
 | Environment | Name, project ID, approved Auth destination, database, emulator mode, registration inventory, rules and index revisions | One project per deployed environment. Five unique app IDs keyed by app and platform. Unvalidated → verified or blocked. Recheck after change. |
-| Identity | Auth UID, trusted admin claim, users profile, business association | Signed out → verifying → authorized or denied. Renewed identity replaces prior scope. Profile role grants no administrative rights. |
+| Identity | Auth UID, trusted admin claim, role-specific profile, business association | Signed out → verifying → authorized or denied. Renewed identity replaces prior scope. Profile role grants no administrative rights. |
 | Store | businesses ID, ownerId, status, isOpen | Pending → active or rejected. Suspension removes trading access. Approval alone never opens a store. Preserve existing legacy IDs. |
 | Review | merchantReviews keyed by store ID, decision, reviewer, decision time and terms | First committed decision is authoritative. Only applicant and admins read private terms. |
 | Order | orders ID, userId, businessId, items, orderStatus, paymentStatus, createdAt, total | Customer submits against an open active store and consumes their cart atomically. Exercise pending → accepted → preparing → ready → completed. Rejection and cancellation leave the active queue. Fulfilment does not confirm payment. |

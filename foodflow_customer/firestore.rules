@@ -6,7 +6,8 @@ service cloud.firestore {
     // ---------- HELPER FUNCTIONS ----------
 
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null
+        && !exists(/databases/$(database)/documents/accountDeletions/$(request.auth.uid));
     }
 
     function isUser(userId) {
@@ -25,8 +26,18 @@ service cloud.firestore {
       return store(id).status == 'active';
     }
 
+    function isCustomer() {
+      return isAuthenticated() && !isAdmin()
+        && get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.role == 'customer';
+    }
+
+    function linkedOwner(id) {
+      let profile = get(/databases/$(database)/documents/businessOwners/$(request.auth.uid)).data;
+      return profile.role == 'business_owner' && profile.businessId == id;
+    }
+
     function isBusinessMember(id) {
-      return isAuthenticated() && store(id).ownerId == request.auth.uid && activeStore(id);
+      return isAuthenticated() && store(id).ownerId == request.auth.uid && activeStore(id) && linkedOwner(id);
     }
 
     function nonBlank(value) {
@@ -35,7 +46,7 @@ service cloud.firestore {
 
     function creatingOwnStore(id) {
       let data = request.resource.data;
-      let profile = getAfter(/databases/$(database)/documents/users/$(id)).data;
+      let profile = getAfter(/databases/$(database)/documents/businessOwners/$(id)).data;
       return isUser(id) && data.ownerId == id
         && profile.role == 'business_owner' && profile.businessId == id
         && data.status == 'pending' && data.isOpen == false
@@ -71,18 +82,41 @@ service cloud.firestore {
             && nonBlank(data.rejectionReason)));
     }
 
-    match /users/{userId} {
-      allow read: if isUser(userId) || isAdmin();
-      allow create: if isUser(userId)
-        && (request.resource.data.role == 'customer' && request.resource.data.get('businessId', null) == null
-          || request.resource.data.role == 'business_owner' && request.resource.data.businessId == userId
-            && nonBlank(request.resource.data.name) && nonBlank(request.resource.data.phone)
-            && nonBlank(request.resource.data.email)
-            && getAfter(/databases/$(database)/documents/businesses/$(userId)).data.ownerId == userId
-            && getAfter(/databases/$(database)/documents/businesses/$(userId)).data.status == 'pending');
-      allow update: if isAdmin() || (isUser(userId) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','profileImage','fcmTokens','updatedAt']));
-      allow delete: if isAdmin();
+    // Legacy users are closed to clients. Guard their UIDs during migration.
+    function newProfile(uid, role) {
+      let data = request.resource.data;
+      return isUser(uid) && !isAdmin()
+        && !exists(/databases/$(database)/documents/users/$(uid))
+        && data.role == role
+        && data.keys().hasOnly(['role','name','email','phone','profileImage',
+          'businessId','fcmTokens','createdAt','updatedAt']);
+    }
+
+    function editProfile(uid) {
+      return isUser(uid) && request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['name','phone','profileImage','fcmTokens','updatedAt']);
+    }
+
+    match /customers/{uid} {
+      allow get: if isUser(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if newProfile(uid, 'customer')
+        && !('businessId' in request.resource.data)
+        && !existsAfter(/databases/$(database)/documents/businessOwners/$(uid));
+      allow update: if editProfile(uid);
+    }
+
+    match /businessOwners/{uid} {
+      allow get: if isUser(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if newProfile(uid, 'business_owner')
+        && !existsAfter(/databases/$(database)/documents/customers/$(uid))
+        && request.resource.data.businessId == uid
+        && nonBlank(request.resource.data.name) && nonBlank(request.resource.data.phone)
+        && nonBlank(request.resource.data.email)
+        && getAfter(/databases/$(database)/documents/businesses/$(uid)).data.ownerId == uid
+        && getAfter(/databases/$(database)/documents/businesses/$(uid)).data.status == 'pending';
+      allow update: if editProfile(uid);
     }
 
     match /businesses/{businessId} {
@@ -135,7 +169,7 @@ service cloud.firestore {
 
     match /carts/{userId} {
       // Only the cart owner can read/write their cart
-      allow read, write: if isUser(userId);
+      allow read, write: if isUser(userId) && isCustomer();
     }
 
     // ---------- ORDERS ----------
@@ -147,13 +181,12 @@ service cloud.firestore {
 
     match /orders/{orderId} {
       // Customer can read their own orders
-      allow read: if isAuthenticated() &&
-        (resource.data.userId == request.auth.uid ||
-         isBusinessMember(resource.data.businessId) ||
-         isAdmin());
+      allow read: if isAdmin()
+        || (isUser(resource.data.userId) && isCustomer())
+        || isBusinessMember(resource.data.businessId);
 
       // Approval permits discovery. The owner opens the store separately.
-      allow create: if isAuthenticated() &&
+      allow create: if isCustomer() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.orderStatus == 'pending' &&
         request.resource.data.paymentStatus == 'pending' &&
@@ -162,7 +195,7 @@ service cloud.firestore {
         consumesCart(request.auth.uid, request.resource.data.businessId);
 
       // Customers can cancel their own pending orders only
-      allow update: if isAuthenticated() &&
+      allow update: if isCustomer() &&
         resource.data.userId == request.auth.uid &&
         resource.data.orderStatus == 'pending' &&
         request.resource.data.orderStatus == 'cancelled' &&
@@ -174,8 +207,7 @@ service cloud.firestore {
          || (request.resource.data.orderStatus == 'completed' && request.resource.data.paymentStatus == 'paid'
            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderStatus','updatedAt','paymentStatus'])));
 
-      // Admin full control
-      allow update, delete: if isAdmin();
+      // Platform order inspection is read-only.
     }
 
     // ---------- COUPONS ----------

@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "foodflow-customer"
+  },
+  "targets": {
+    "foodflow-customer": {
+      "hosting": {
+        "foodflow-admin-27": [
+          "foodflow-admin-27"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

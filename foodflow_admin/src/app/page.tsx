@@ -34,7 +34,7 @@ export default function DashboardOverview() {
       {loading && <p role="status">Loading merchant applications…</p>}
       {error && <p role="alert">{error} <button className="btn btn-secondary" onClick={retry}>Retry</button></p>}
       {!loading && !error && <div className="filter-bar">
-        {['active','pending','suspended','rejected'].map(status =>
+        {['active','pending','suspended','rejected', 'closed'].map(status =>
           <strong key={status}>{businesses.filter(b => b.status === status).length} {status}</strong>)}
       </div>}
       {/* Pending Approval Banner if any */}

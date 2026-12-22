@@ -60,14 +60,17 @@ export function options(data,target) {
     authDomain:data.authDomain,environment:data.environment,emulators:data.emulators};
 }
 
-function native(data,target,identity) {
+function native(data,target,identity,debug = false) {
   const [role,platform]=target.split('-');
   const expected=options(data,target);
   check(identity===expected.identity,'native identifier');
   const defines=(process.env.DART_DEFINES||'').split(',').map(v=>Buffer.from(v,'base64').toString())
     .filter(v=>v.startsWith('FOODFLOW_CONFIG='));
-  check(defines.length===1,'Dart configuration');
-  check(isDeepStrictEqual(JSON.parse(defines[0].slice('FOODFLOW_CONFIG='.length)),expected),'Dart options');
+  const useAndroidResources = debug && platform === 'android' && data.environment === 'test' && defines.length === 0;
+  if (!useAndroidResources) {
+    check(defines.length===1,'Dart configuration');
+    check(isDeepStrictEqual(JSON.parse(defines[0].slice('FOODFLOW_CONFIG='.length)),expected),'Dart options');
+  }
   const dir='foodflow_'+role;
   if (platform==='android') {
     const app=dir+'/android/app';
@@ -83,9 +86,11 @@ function native(data,target,identity) {
 
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1])===fileURLToPath(import.meta.url)) {
   try {
-    const data=loadInventory();
     const [mode,target,identity]=process.argv.slice(2);
-    if (mode==='native') native(data,target,identity);
+    const debug = mode === 'android-debug';
+    if (debug && process.env.FOODFLOW_ENV === undefined) process.env.FOODFLOW_ENV = 'test';
+    const data=loadInventory();
+    if (mode==='native' || debug) native(data,target,identity,debug);
     else if (mode==='web') console.log(JSON.stringify(options(data,'admin-web')));
     else if (mode==='defines') console.log(JSON.stringify({FOODFLOW_CONFIG:JSON.stringify(options(data,target))}));
     else check(!mode,'command');

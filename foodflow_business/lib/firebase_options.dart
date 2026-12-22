@@ -4,10 +4,16 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/widgets.dart';
 
 Future<void> _initialize() async {
   const encoded = String.fromEnvironment('FOODFLOW_CONFIG');
+  // Gradle verifies the test registration before packaging this debug build.
+  if (kDebugMode && Platform.isAndroid && encoded.isEmpty) {
+    await Firebase.initializeApp();
+    return;
+  }
   final config = jsonDecode(encoded) as Map<String, dynamic>;
   final platform = Platform.isAndroid
       ? 'android'

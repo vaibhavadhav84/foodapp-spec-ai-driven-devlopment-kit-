@@ -7,7 +7,7 @@ export type BusinessType =
   | 'waffle_shop'
   | 'cake_shop';
 
-export type BusinessStatus = 'pending' | 'active' | 'suspended' | 'rejected';
+export type BusinessStatus = 'pending' | 'active' | 'suspended' | 'rejected' | 'closed';
 
 export type OrderStatus =
   | 'pending'

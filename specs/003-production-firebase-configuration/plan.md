@@ -32,7 +32,7 @@ The [specification](spec.md#specification-review) passed review. Before design, 
 
 ### Documentation (this feature)
 
-[Research](research.md), [data model](data-model.md), [environment contract](contracts/environments.md), [access and query contract](contracts/access-and-queries.md) and [validation guide](quickstart.md).
+[Research](research.md), [data model](data-model.md), [environment contract](contracts/environments.md), [access and query contract](contracts/access-and-queries.md), [profile separation](contracts/profile-rbac.md) and [validation guide](quickstart.md).
 
 ### Source Code (repository root)
 

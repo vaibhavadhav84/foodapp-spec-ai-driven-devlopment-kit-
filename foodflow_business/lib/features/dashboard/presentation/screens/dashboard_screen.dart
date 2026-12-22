@@ -160,7 +160,7 @@ class DashboardScreen extends StatelessWidget {
                   mainAxisSpacing: 12,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 1.3,
+                  childAspectRatio: 1.15,
                   children: [
                     StatCard(
                       title: "Today's Revenue",

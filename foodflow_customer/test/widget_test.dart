@@ -46,6 +46,17 @@ void main() {
     }
   });
 
+  test('customer sessions require an explicit customer profile', () async {
+    final db = FakeFirebaseFirestore();
+    final auth = _Auth();
+    addTearDown(auth.accounts.close);
+    final repository = AuthRepository(auth: auth, firestore: db);
+    await db.collection('businessOwners').doc('owner').set({'role': 'business_owner'});
+    expect(await repository.userStream('owner').first, isNull);
+    await db.collection('customers').doc('owner').set({'name': 'No role'});
+    expect(await repository.userStream('owner').first, isNull);
+  });
+
   test(
     'sign-out and account changes discard stale profile and cart updates',
     () async {
@@ -64,7 +75,7 @@ void main() {
         await auth.accounts.close();
       });
       for (final id in ['alice', 'bob']) {
-        await db.collection('users').doc(id).set({'name': id});
+        await db.collection('customers').doc(id).set({'name': id, 'role': 'customer'});
         await db.collection('carts').doc(id).set({'businessId': id});
       }
       final aliceCart = cart.cart.stream.firstWhere(
@@ -84,7 +95,7 @@ void main() {
       );
       auth.accounts.add(_Account('bob'));
       await bobCart;
-      await db.collection('users').doc('alice').update({'name': 'changed'});
+      await db.collection('customers').doc('alice').update({'name': 'changed'});
       await db.collection('carts').doc('alice').update({
         'businessId': 'changed',
       });

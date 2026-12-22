@@ -42,7 +42,7 @@ class AppStrings {
 class FirebaseCollections {
   FirebaseCollections._();
 
-  static const String users = 'users';
+  static const String businessOwners = 'businessOwners';
   static const String businesses = 'businesses';
   static const String categories = 'categories';
   static const String products = 'products';

@@ -74,7 +74,7 @@ export function useMerchants() {
 
 export async function loadReview(merchant: Pick<Merchant, 'id' | 'ownerId' | 'phone'>) {
   const [profile, review] = await Promise.all([
-    merchant.ownerId ? getDocFromServer(doc(db, 'users', merchant.ownerId)) : undefined,
+    merchant.ownerId ? getDocFromServer(doc(db, 'businessOwners', merchant.ownerId)) : undefined,
     getDocFromServer(doc(db, 'merchantReviews', merchant.id)),
   ]);
   const data = review.data();

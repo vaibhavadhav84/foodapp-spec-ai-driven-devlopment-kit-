@@ -299,6 +299,7 @@ class StatCard extends StatelessWidget {
           ],
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -312,14 +313,33 @@ class StatCard extends StatelessWidget {
                   ),
                   child: Icon(icon, color: iconColor, size: 22),
                 ),
-                if (subtitle != null)
-                  Text(subtitle!, style: AppTextStyles.bodySmall),
+                if (subtitle != null) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      subtitle!,
+                      style: AppTextStyles.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 12),
-            Text(title, style: AppTextStyles.labelMedium),
+            Text(
+              title,
+              style: AppTextStyles.labelMedium,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             const SizedBox(height: 4),
-            Text(value, style: AppTextStyles.statNumber),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: AppTextStyles.statNumber),
+            ),
           ],
         ),
       ),

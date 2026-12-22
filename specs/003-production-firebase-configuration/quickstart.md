@@ -71,3 +71,26 @@ Run `node scripts/verify-firebase.mjs`. Only after success generate a single reg
 On 2026-12-22 the Flutter suites passed 12 Customer and 6 Business tests. Analyzer counts returned to baseline. The reporting and destination suites passed six tests including synthetic native configuration checks for all four mobile targets. Xcode project files passed plutil lint. The Next.js webpack build passed with temporary synthetic local registrations and failed as expected without environment selection. The synthetic inputs were removed. No native packages were built and no deployed configuration was verified.
 
 T014 is blocked. The approved test inventory and independently prepared build inventory are absent. Do not copy one file to create the other. Obtain both under the build input procedure, compare all five registrations with the approved project and repeat the verifier before proceeding. The candidate indexes are local definitions only.
+
+
+## Single-order offline check
+
+With the local rules emulator from section 1 running, run only the following command from the repository root for a single order.
+
+```sh
+FOODFLOW_SINGLE_ORDER=1 node --test --test-name-pattern='one order across' foodflow_admin/test/merchant-review.test.mjs
+```
+
+The Flutter repositories use in-memory Firestore adapters. A temporary file transfers one checkout and its acceptance through the rules emulator to the Admin mapper. The 2026-12-22 run verified one ₹21 order with acceptance and pending payment. No hosted order was created. The approved test inventory passed local comparison and the portal build. Firebase CLI access now works and all five remote app IDs match. The original nam5 database was replaced by the default Standard Native database in asia-south1 (Mumbai).
+
+## Mumbai test deployment on 2026-12-22
+
+The Firebase CLI deployed the four order indexes and published foodflow_customer/firestore.rules. The active rules matched the source byte for byte. The prior deny-all ruleset was 74f6e01d-ca67-47db-85cb-89c4e5ac1163 and the new ruleset is 17b6663d-15ee-42a5-8bdd-af62401df3cd. A signed-out order list returned HTTP 403. After Authentication setup, the administrator configuration confirmed email sign-in with password required. The web client configuration returned HTTP 200 with localhost authorized. The preflight found no accounts, stores, products or orders. These checks verify configuration only.
+
+All four Mumbai composite indexes reached READY. After propagation all four operator query probes returned HTTP 200 and empty results as expected. Matching-record and client authorization checks remain pending.
+
+## Hosted single-order verification · 2026-12-22
+
+In the approved Mumbai test project one customer, one merchant, one store and one product produced exactly one accepted ₹21 order with payment pending. Customer history, business history, active orders, seven-day analytics and the admin list returned the same order ID. Customer and merchant reads survived fresh sign-in. The temporary reviewer lost access after token renewal and was confirmed disabled with no admin claim.
+
+The Flutter checkout and acceptance repositories ran with in-memory adapters. A test harness exchanged their data with hosted Firestore through authenticated client sessions and used the Admin decision and mapping code. This does not establish device or browser UI behavior, ten-journey latency or production readiness. Do not repeat the hosted creation for this test.

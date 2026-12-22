@@ -24,7 +24,7 @@ Candidate collection-scope indexes for orders are listed in field order. Verify 
 | Active queue | businessId ASC, orderStatus ASC, createdAt DESC | Pending, accepted, preparing and ready only |
 | Seven-day analytics | businessId ASC, createdAt ASC | Store records within the requested interval |
 | Admin orders and stores | orders and businesses collection reads | Saved status, totals and store state |
-| Admin users and menu | users and products collection reads | Saved roles and product availability |
+| Admin users and menu | customers, businessOwners and products collection reads | Saved roles and product availability |
 
 The final two groups split admin directories for SC-004. Existing portal filtering is local. No additional composite index is proposed for those reads. For every group test matching, excluded and empty cases. Missing indexes, denied access and network failures must be distinguishable from successful empty results.
 

@@ -63,7 +63,7 @@ class AuthRepository {
     );
 
     await _firestore
-        .collection(FirebaseCollections.users)
+        .collection(FirebaseCollections.customers)
         .doc(user.uid)
         .set(userModel.toFirestore());
 
@@ -83,12 +83,12 @@ class AuthRepository {
   /// Fetch user model from Firestore
   Future<UserModel> _fetchUserModel(String uid) async {
     final doc = await _firestore
-        .collection(FirebaseCollections.users)
+        .collection(FirebaseCollections.customers)
         .doc(uid)
         .get(const GetOptions(source: Source.server));
 
-    if (!doc.exists) {
-      throw Exception('User profile not found');
+    if (!doc.exists || doc.data()?['role'] != UserRole.customer.value) {
+      throw Exception('Customer profile not found');
     }
 
     return UserModel.fromFirestore(doc);
@@ -97,10 +97,13 @@ class AuthRepository {
   /// Get current user model (stream)
   Stream<UserModel?> userStream(String uid) {
     return _firestore
-        .collection(FirebaseCollections.users)
+        .collection(FirebaseCollections.customers)
         .doc(uid)
-        .snapshots()
-        .map((doc) => doc.exists ? UserModel.fromFirestore(doc) : null);
+        .snapshots(includeMetadataChanges: true)
+        .map((doc) => !doc.metadata.isFromCache &&
+                doc.data()?['role'] == UserRole.customer.value
+            ? UserModel.fromFirestore(doc)
+            : null);
   }
 
   /// Update user profile
@@ -110,14 +113,14 @@ class AuthRepository {
   }) async {
     data['updatedAt'] = Timestamp.fromDate(DateTime.now());
     await _firestore
-        .collection(FirebaseCollections.users)
+        .collection(FirebaseCollections.customers)
         .doc(uid)
         .update(data);
   }
 
   /// Update FCM token
   Future<void> updateFcmToken(String uid, String token) async {
-    await _firestore.collection(FirebaseCollections.users).doc(uid).update({
+    await _firestore.collection(FirebaseCollections.customers).doc(uid).update({
       'fcmTokens': FieldValue.arrayUnion([token]),
       'updatedAt': Timestamp.fromDate(DateTime.now()),
     });

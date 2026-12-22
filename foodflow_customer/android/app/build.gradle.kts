@@ -68,9 +68,19 @@ dependencies {
   // https://firebase.google.com/docs/android/setup#available-libraries
 }
 
-val verifyFirebaseDestination = tasks.register<Exec>("verifyFirebaseDestination") {
-    environment("DART_DEFINES", providers.gradleProperty("dart-defines").orNull ?: "")
-    commandLine("node", rootProject.file("../../scripts/verify-firebase.mjs"),
-        "native", "customer-android", android.defaultConfig.applicationId!!)
+// Validate the actual variant. Only debug may use the approved Android test
+// registration without an explicit Dart configuration.
+androidComponents.onVariants { variant ->
+    val variantName = variant.name.replaceFirstChar { it.uppercase() }
+    val mode = if (variant.buildType == "debug") "android-debug" else "native"
+    val applicationId = variant.applicationId
+    val defines = providers.gradleProperty("dart-defines").orElse("")
+    val verifier = rootProject.file("../../scripts/verify-firebase.mjs")
+    val verify = tasks.register<Exec>("verify${variantName}FirebaseDestination") {
+        environment("DART_DEFINES", defines.get())
+        commandLine("node", verifier, mode, "customer-android", applicationId.get())
+    }
+    tasks.matching { it.name == "pre${variantName}Build" }.configureEach {
+        dependsOn(verify)
+    }
 }
-tasks.named("preBuild") { dependsOn(verifyFirebaseDestination) }

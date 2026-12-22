@@ -29,6 +29,8 @@ export function readRow(source: Source, id: string, data: Record<string, unknown
     store: label(data.businessId, ''),
     name: label(data.name, id),
     email: label(data.email, ''),
+    phone: label(data.phone, ''),
+    deletionPending: data.deletionPending === true,
     number: label(data.orderNumber, id),
     date: Number.isFinite(time) ? time : null,
     amount: amount(source === 'products' ? data.price : data.total),

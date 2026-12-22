@@ -24,13 +24,17 @@ class AuthRepository {
       });
 
   Stream<MerchantSession> _watchProfile(String uid) {
-    return _firestore.collection(FirebaseCollections.users).doc(uid)
+    return _firestore.collection(FirebaseCollections.businessOwners).doc(uid)
         .snapshots(includeMetadataChanges: true).switchMap((doc) {
       if (doc.metadata.isFromCache || doc.metadata.hasPendingWrites) {
         return Stream.value(const MerchantSession(MerchantAccess.unavailable));
       }
       if (!doc.exists) {
-        return Stream.value(const MerchantSession(MerchantAccess.incomplete));
+        return _firestore.collection('customers').doc(uid)
+            .snapshots(includeMetadataChanges: true)
+            .map((customer) => MerchantSession(customer.metadata.isFromCache
+                ? MerchantAccess.unavailable
+                : customer.exists ? MerchantAccess.unauthorized : MerchantAccess.incomplete));
       }
       final role = doc.data()?['role'];
       if (role != UserRole.businessOwner.value) {
@@ -91,7 +95,7 @@ class AuthRepository {
       throw StateError('Sign in to the account associated with this application.');
     }
 
-    final profileRef = _firestore.collection(FirebaseCollections.users).doc(user.uid);
+    final profileRef = _firestore.collection(FirebaseCollections.businessOwners).doc(user.uid);
     final storeRef = _firestore.collection(FirebaseCollections.businesses).doc(user.uid);
     await _firestore.runTransaction((transaction) async {
       final existing = await transaction.get(profileRef);
