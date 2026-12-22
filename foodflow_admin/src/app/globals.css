@@ -532,3 +532,12 @@ h1, h2, h3, h4, .brand-font {
 }
 .review-form textarea { min-height: 5rem; }
 .review-dialog [role="alert"], .access-screen [role="alert"] { color: #b91c1c; margin: 1rem 0; }
+
+.live-filters input, .live-filters select {
+  padding: 10px 12px;
+  max-width: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+}

@@ -11,7 +11,6 @@ import {
   Receipt,
   Users,
   UtensilsCrossed,
-  Settings,
   LogOut,
   TrendingUp,
 } from 'lucide-react';
@@ -22,7 +21,6 @@ const navigationItems = [
   { name: 'Orders Feed', href: '/orders', icon: Receipt },
   { name: 'User Directory', href: '/users', icon: Users },
   { name: 'Menu & Dishes', href: '/menu', icon: UtensilsCrossed },
-  { name: 'Platform Settings', href: '/settings', icon: Settings },
 ];
 
 export function Sidebar() {

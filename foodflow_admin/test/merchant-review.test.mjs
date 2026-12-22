@@ -172,6 +172,16 @@ test('merchant applications, review decisions and customer visibility', async t 
     await denied(getDoc(doc(other.db, 'orders', orderId)));
   });
 
+  await t.test('only admins can list platform-wide directory and dashboard records', async () => {
+    for (const source of ['orders', 'users', 'products', 'businesses']) {
+      const records = await getDocs(collection(reviewer.db, source));
+      if (source === 'orders') assert.ok(records.docs.some(row => row.data().userId === customer.uid));
+      for (const actor of [customer, merchant]) {
+        await denied(getDocs(collection(actor.db, source)));
+      }
+    }
+  });
+
   await t.test('suspension revokes access without changing the original review', async () => {
     const original = (await getDoc(review(reviewer, merchant.uid))).data();
     await updateDoc(store(reviewer, merchant.uid), { status: 'suspended', isOpen: false });
